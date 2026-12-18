@@ -1,0 +1,43 @@
+# Python & virtual environments
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# HuggingFace caches & large model/adapter weight binaries
+# (Lightweight JSON/JSONL training logs & adapter_config.json under checkpoints/ remain tracked for 1-click figure reproducibility)
+.hf_cache/
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.ckpt
+*.gguf
+*.onnx
+checkpoints/**/checkpoint-*/
+checkpoints/**/optimizer.pt
+checkpoints/**/scheduler.pt
+checkpoints/**/rng_state*.pth
+
+# Notebooks, OS & IDE files
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local course submission Word documents & Office lock files (keep PDF/MD/HTML in repo)
+report/*.docx
+~$*.docx
+
+# Environment secrets & scratch files
+.env
+.env.*
+tmp/
+*.tmp
+*.log

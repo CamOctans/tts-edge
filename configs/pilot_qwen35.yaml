@@ -1,0 +1,37 @@
+# Pilot Study Configuration: Qwen3.5-2B on Stratified MATH-500 (50 problems, 10/level)
+experiment_name: "pilot_qwen35_2b_math500_50"
+seed: 42
+
+model:
+  policy_id: "Qwen/Qwen3.5-2B"
+  local_policy_dir: ".hf_cache/Qwen3.5-2B"
+  prm_base_id: "Qwen/Qwen3.5-0.8B"
+  dtype: "bfloat16"
+  device: "cuda"
+
+data:
+  data_dir: "data"
+  pilot_per_level: 10
+  pilot_file: "data/math500_pilot50.jsonl"
+
+modes:
+  - name: "non_thinking_greedy"
+    enable_thinking: false
+    max_new_tokens: 1024
+    do_sample: false
+    batch_size: 4
+
+  - name: "thinking_budget2048"
+    enable_thinking: true
+    max_new_tokens: 2048
+    do_sample: true
+    temperature: 0.6
+    top_p: 0.95
+    top_k: 20
+    batch_size: 4
+
+single_stream_profile:
+  num_samples: 3
+  max_new_tokens: 512
+
+output_dir: "results/pilot"

@@ -1,0 +1,17 @@
+{
+  "hardware": {
+    "timestamp_utc": "2026-12-17T14:08:24.011047+00:00",
+    "gpu_name": "NVIDIA L4"
+  },
+  "model": "Qwen/Qwen3.5-2B",
+  "scorer": "PRM(Qwen/Qwen3.5-0.8B, best_adapter)",
+  "dataset": "data/amc23.jsonl",
+  "baselines_reference": {
+    "qwen35_2b_non_thinking_1536": 0.425,
+    "qwen35_9b_non_thinking_1536": 0.500
+  },
+  "algos": {
+    "astar": {"n": 40, "accuracy": 0.45, "oracle": 0.45, "avg_tokens": 4147.9, "avg_calls": 9.12, "avg_nodes": 18.7, "avg_wall_s": 22.14, "wall_time_total_s": 886.6},
+    "beam":  {"n": 40, "accuracy": 0.40, "oracle": 0.40, "avg_tokens": 5123.0, "avg_calls": 4.33, "avg_nodes": 23.6, "avg_wall_s": 23.99, "wall_time_total_s": 960.5}
+  }
+}

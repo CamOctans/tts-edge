@@ -1,0 +1,104 @@
+{
+  "hardware": {
+    "timestamp_utc": "2026-12-17T20:23:02.123417+00:00",
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "python_version": "3.13.18",
+    "torch_version": "2.14.1+cu130",
+    "cuda_available": true,
+    "gpu_name": "NVIDIA A100-SXM4-40GB",
+    "gpu_vram_total_mib": 40441.4,
+    "cuda_runtime": "13.0"
+  },
+  "run_name": "grpo_acconly_s1_pilot50_think2k",
+  "model": "Qwen/Qwen3.5-2B",
+  "policy_adapter": "checkpoints/grpo_qwen35_2b_acconly_s1/final_adapter",
+  "dataset": "data/math500_pilot50.jsonl",
+  "enable_thinking": true,
+  "max_new_tokens": 2048,
+  "do_sample": true,
+  "temperature": 0.6,
+  "wall_time_total_s": 100.0,
+  "peak_vram_mib": 6674.4,
+  "summary": {
+    "overall": {
+      "n": 50,
+      "accuracy": 0.28,
+      "boxed_rate": 0.36,
+      "truncated_rate": 0.76,
+      "unclosed_think_rate": 0.66,
+      "loop_rate": 0.38,
+      "avg_self_doubt": 4.78,
+      "avg_completion_tokens": 1860.7,
+      "avg_think_tokens": 1766.0,
+      "avg_answer_tokens": 95.3,
+      "avg_latency_s": 1.99
+    },
+    "by_level": {
+      "L1": {
+        "n": 10,
+        "accuracy": 0.4,
+        "boxed_rate": 0.4,
+        "truncated_rate": 0.6,
+        "unclosed_think_rate": 0.6,
+        "loop_rate": 0.5,
+        "avg_self_doubt": 6.7,
+        "avg_completion_tokens": 1709.3,
+        "avg_think_tokens": 1590.2,
+        "avg_answer_tokens": 119.6,
+        "avg_latency_s": 1.99
+      },
+      "L2": {
+        "n": 10,
+        "accuracy": 0.3,
+        "boxed_rate": 0.6,
+        "truncated_rate": 0.8,
+        "unclosed_think_rate": 0.6,
+        "loop_rate": 0.4,
+        "avg_self_doubt": 3.9,
+        "avg_completion_tokens": 1807.1,
+        "avg_think_tokens": 1707.5,
+        "avg_answer_tokens": 100.2,
+        "avg_latency_s": 1.99
+      },
+      "L3": {
+        "n": 10,
+        "accuracy": 0.5,
+        "boxed_rate": 0.6,
+        "truncated_rate": 0.6,
+        "unclosed_think_rate": 0.3,
+        "loop_rate": 0.2,
+        "avg_self_doubt": 3.6,
+        "avg_completion_tokens": 1751.5,
+        "avg_think_tokens": 1572.1,
+        "avg_answer_tokens": 179.8,
+        "avg_latency_s": 1.99
+      },
+      "L4": {
+        "n": 10,
+        "accuracy": 0.2,
+        "boxed_rate": 0.2,
+        "truncated_rate": 0.8,
+        "unclosed_think_rate": 0.8,
+        "loop_rate": 0.3,
+        "avg_self_doubt": 4.1,
+        "avg_completion_tokens": 1987.4,
+        "avg_think_tokens": 1911.2,
+        "avg_answer_tokens": 77.0,
+        "avg_latency_s": 1.99
+      },
+      "L5": {
+        "n": 10,
+        "accuracy": 0.0,
+        "boxed_rate": 0.0,
+        "truncated_rate": 1.0,
+        "unclosed_think_rate": 1.0,
+        "loop_rate": 0.5,
+        "avg_self_doubt": 5.6,
+        "avg_completion_tokens": 2048.0,
+        "avg_think_tokens": 2048.9,
+        "avg_answer_tokens": 0.0,
+        "avg_latency_s": 1.99
+      }
+    }
+  }
+}

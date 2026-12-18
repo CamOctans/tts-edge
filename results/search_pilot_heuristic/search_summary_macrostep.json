@@ -1,0 +1,57 @@
+{
+  "hardware": {
+    "timestamp_utc": "2026-12-17T08:39:34.153113+00:00",
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "python_version": "3.13.18",
+    "torch_version": "2.14.1+cu130",
+    "cuda_available": true,
+    "gpu_name": "NVIDIA L4",
+    "gpu_vram_total_mib": 22563.1,
+    "cuda_runtime": "13.0"
+  },
+  "model": "Qwen/Qwen3.5-2B",
+  "policy_adapter": null,
+  "scorer": "LogProbHeuristicScorer",
+  "step_granularity": "macrostep_min120_max280_fb768",
+  "dataset": "data/math500_pilot50.jsonl",
+  "diagnostics": {
+    "beam":  {"acc": 0.80, "oracle": 0.82, "has_ans": 0.98, "avg_max_depth": 3.56, "avg_terms": 3.84, "single_term_fb_rate": 0.34},
+    "astar": {"acc": 0.82, "oracle": 0.84, "has_ans": 0.98, "avg_max_depth": 4.20, "avg_terms": 3.30, "single_term_fb_rate": 0.24},
+    "mcts":  {"acc": 0.72, "oracle": 0.74, "has_ans": 1.00, "avg_max_depth": 3.84, "avg_terms": 3.58, "single_term_fb_rate": 0.32}
+  },
+  "algos": {
+    "beam": {
+      "overall": {"n": 50, "accuracy": 0.8, "avg_tokens": 3973.8, "avg_calls": 3.56, "avg_nodes": 20.8, "avg_wall_s": 17.79},
+      "by_level": {
+        "L1": {"n": 10, "accuracy": 0.9, "avg_tokens": 3182.3, "avg_calls": 2.9, "avg_nodes": 17.4, "avg_wall_s": 15.55},
+        "L2": {"n": 10, "accuracy": 0.9, "avg_tokens": 3147.0, "avg_calls": 3.1, "avg_nodes": 19.2, "avg_wall_s": 11.89},
+        "L3": {"n": 10, "accuracy": 1.0, "avg_tokens": 3236.5, "avg_calls": 2.9, "avg_nodes": 17.9, "avg_wall_s": 16.43},
+        "L4": {"n": 10, "accuracy": 0.7, "avg_tokens": 4747.1, "avg_calls": 4.1, "avg_nodes": 23.6, "avg_wall_s": 22.16},
+        "L5": {"n": 10, "accuracy": 0.5, "avg_tokens": 5556.1, "avg_calls": 4.8, "avg_nodes": 25.8, "avg_wall_s": 22.9}
+      },
+      "wall_time_total_s": 891.1
+    },
+    "astar": {
+      "overall": {"n": 50, "accuracy": 0.82, "avg_tokens": 2930.0, "avg_calls": 7.16, "avg_nodes": 15.1, "avg_wall_s": 18.53},
+      "by_level": {
+        "L1": {"n": 10, "accuracy": 0.9, "avg_tokens": 2184.3, "avg_calls": 5.4, "avg_nodes": 11.7, "avg_wall_s": 18.32},
+        "L2": {"n": 10, "accuracy": 1.0, "avg_tokens": 1987.2, "avg_calls": 5.8, "avg_nodes": 12.6, "avg_wall_s": 12.05},
+        "L3": {"n": 10, "accuracy": 1.0, "avg_tokens": 2424.8, "avg_calls": 6.6, "avg_nodes": 14.1, "avg_wall_s": 18.57},
+        "L4": {"n": 10, "accuracy": 0.7, "avg_tokens": 3323.7, "avg_calls": 7.7, "avg_nodes": 16.1, "avg_wall_s": 19.45},
+        "L5": {"n": 10, "accuracy": 0.5, "avg_tokens": 4730.2, "avg_calls": 10.3, "avg_nodes": 21.0, "avg_wall_s": 24.25}
+      },
+      "wall_time_total_s": 928.1
+    },
+    "mcts": {
+      "overall": {"n": 50, "accuracy": 0.72, "avg_tokens": 3263.5, "avg_calls": 7.96, "avg_nodes": 16.6, "avg_wall_s": 19.76},
+      "by_level": {
+        "L1": {"n": 10, "accuracy": 0.9, "avg_tokens": 2318.7, "avg_calls": 6.0, "avg_nodes": 12.9, "avg_wall_s": 18.77},
+        "L2": {"n": 10, "accuracy": 0.8, "avg_tokens": 2900.2, "avg_calls": 8.2, "avg_nodes": 17.3, "avg_wall_s": 18.81},
+        "L3": {"n": 10, "accuracy": 1.0, "avg_tokens": 2243.8, "avg_calls": 6.2, "avg_nodes": 13.3, "avg_wall_s": 18.07},
+        "L4": {"n": 10, "accuracy": 0.6, "avg_tokens": 3982.7, "avg_calls": 9.1, "avg_nodes": 18.7, "avg_wall_s": 21.39},
+        "L5": {"n": 10, "accuracy": 0.3, "avg_tokens": 4872.1, "avg_calls": 10.3, "avg_nodes": 20.8, "avg_wall_s": 21.77}
+      },
+      "wall_time_total_s": 990.0
+    }
+  }
+}

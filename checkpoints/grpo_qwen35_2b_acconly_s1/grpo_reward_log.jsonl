@@ -1,0 +1,12 @@
+{"reward_call": 1, "elapsed_s": 182.9, "mean_reward": 0.1828, "std_reward": 0.4018, "acc_rate": 0.1719, "closed_boxed_rate": 0.1094, "loop_rate": 0.4219, "avg_self_doubt": 5.39, "avg_tokens": 2003.8}
+{"reward_call": 2, "elapsed_s": 389.4, "mean_reward": 0.2859, "std_reward": 0.4726, "acc_rate": 0.2656, "closed_boxed_rate": 0.2031, "loop_rate": 0.4688, "avg_self_doubt": 4.84, "avg_tokens": 1909.8}
+{"reward_call": 3, "elapsed_s": 593.6, "mean_reward": 0.1703, "std_reward": 0.3959, "acc_rate": 0.1562, "closed_boxed_rate": 0.1406, "loop_rate": 0.3906, "avg_self_doubt": 4.94, "avg_tokens": 1951.2}
+{"reward_call": 4, "elapsed_s": 795.7, "mean_reward": 0.5578, "std_reward": 0.5385, "acc_rate": 0.5156, "closed_boxed_rate": 0.4219, "loop_rate": 0.4219, "avg_self_doubt": 4.27, "avg_tokens": 1779.5}
+{"reward_call": 5, "elapsed_s": 999.1, "mean_reward": 0.0688, "std_reward": 0.2663, "acc_rate": 0.0625, "closed_boxed_rate": 0.0625, "loop_rate": 0.5, "avg_self_doubt": 5.91, "avg_tokens": 2037.2}
+{"reward_call": 6, "elapsed_s": 1205.0, "mean_reward": 0.0859, "std_reward": 0.2952, "acc_rate": 0.0781, "closed_boxed_rate": 0.0781, "loop_rate": 0.7344, "avg_self_doubt": 7.27, "avg_tokens": 2024.9}
+{"reward_call": 7, "elapsed_s": 1409.9, "mean_reward": 0.2531, "std_reward": 0.4545, "acc_rate": 0.2344, "closed_boxed_rate": 0.1875, "loop_rate": 0.3125, "avg_self_doubt": 4.81, "avg_tokens": 1950.1}
+{"reward_call": 8, "elapsed_s": 1616.2, "mean_reward": 0.2891, "std_reward": 0.4809, "acc_rate": 0.2656, "closed_boxed_rate": 0.2344, "loop_rate": 0.5469, "avg_self_doubt": 6.05, "avg_tokens": 1834.5}
+{"reward_call": 9, "elapsed_s": 1821.0, "mean_reward": 0.3781, "std_reward": 0.5225, "acc_rate": 0.3438, "closed_boxed_rate": 0.3438, "loop_rate": 0.3594, "avg_self_doubt": 5.28, "avg_tokens": 1818.8}
+{"reward_call": 10, "elapsed_s": 2025.4, "mean_reward": 0.4453, "std_reward": 0.5385, "acc_rate": 0.4062, "closed_boxed_rate": 0.3906, "loop_rate": 0.25, "avg_self_doubt": 3.89, "avg_tokens": 1661.6}
+{"reward_call": 11, "elapsed_s": 2226.0, "mean_reward": 0.3438, "std_reward": 0.5068, "acc_rate": 0.3125, "closed_boxed_rate": 0.3125, "loop_rate": 0.2812, "avg_self_doubt": 3.89, "avg_tokens": 1849.6}
+{"reward_call": 12, "elapsed_s": 2429.8, "mean_reward": 0.3922, "std_reward": 0.5239, "acc_rate": 0.3594, "closed_boxed_rate": 0.3281, "loop_rate": 0.4219, "avg_self_doubt": 5.03, "avg_tokens": 1767.1}

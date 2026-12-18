@@ -1,0 +1,29 @@
+{
+  "dataset": "data/math500_pilot50.jsonl",
+  "system1_diagnostics": {
+    "overall_acc": 0.62,
+    "avg_tokens": 708.1,
+    "clean_boxed_n": 33,
+    "clean_boxed_acc": 0.9394,
+    "clean_boxed_avg_prm": 0.948,
+    "clean_boxed_avg_logprob": 0.881,
+    "trunc_or_nobox_n": 17,
+    "trunc_or_nobox_acc": 0.0,
+    "trunc_or_nobox_avg_prm": 0.007,
+    "trunc_or_nobox_avg_logprob": 0.753,
+    "s1_auroc_0.8b_prm": 0.9236,
+    "s1_auroc_2b_logprob": 0.8727
+  },
+  "pareto_highlights": {
+    "adaptive_to_prm_astar_tau065": {
+      "accuracy": 0.78, "avg_tokens": 2188.4, "s2_escalation_rate": 0.34,
+      "by_level_s2": {"L1": 0.30, "L2": 0.10, "L3": 0.10, "L4": 0.30, "L5": 0.90}
+    },
+    "adaptive_to_macro_astar_tau065": {
+      "accuracy": 0.80, "avg_tokens": 2229.3, "s2_escalation_rate": 0.34,
+      "by_level_s2": {"L1": 0.30, "L2": 0.10, "L3": 0.10, "L4": 0.30, "L5": 0.90}
+    },
+    "prm_gate_tau090_by_level_s2":     {"overall": 0.48, "L1": 0.30, "L2": 0.20, "L3": 0.30, "L4": 0.60, "L5": 1.00},
+    "logprob_gate_tau090_by_level_s2": {"overall": 0.72, "L1": 0.60, "L2": 0.70, "L3": 0.60, "L4": 0.80, "L5": 0.90}
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "hardware": {
+    "timestamp_utc": "2026-12-17T06:11:32.720490+00:00",
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "python_version": "3.13.18",
+    "torch_version": "2.14.1+cu130",
+    "cuda_available": true,
+    "gpu_name": "NVIDIA L4",
+    "gpu_vram_total_mib": 22563.1,
+    "cuda_runtime": "13.0",
+    "model_id": "Qwen/Qwen3.5-9B",
+    "load_vram_mib": 17078.1
+  },
+  "modes": {
+    "math50_non_thinking_1024": {
+      "overall": {
+        "n": 50,
+        "accuracy": 0.76,
+        "boxed_rate": 0.76,
+        "truncated_rate": 0.24,
+        "unclosed_think_rate": 0.0,
+        "loop_rate": 0.0,
+        "avg_self_doubt": 0.22,
+        "avg_completion_tokens": 663.1,
+        "avg_latency_s": 9.8
+      },
+      "by_level": {
+        "L1": { "n": 10, "accuracy": 0.9, "boxed_rate": 0.9, "truncated_rate": 0.1, "unclosed_think_rate": 0.0, "loop_rate": 0.0, "avg_self_doubt": 0.2, "avg_completion_tokens": 533.5, "avg_latency_s": 20.11 },
+        "L2": { "n": 10, "accuracy": 1.0, "boxed_rate": 1.0, "truncated_rate": 0.0, "unclosed_think_rate": 0.0, "loop_rate": 0.0, "avg_self_doubt": 0.0, "avg_completion_tokens": 521.3, "avg_latency_s": 5.97 },
+        "L3": { "n": 10, "accuracy": 0.9, "boxed_rate": 0.9, "truncated_rate": 0.1, "unclosed_think_rate": 0.0, "loop_rate": 0.0, "avg_self_doubt": 0.1, "avg_completion_tokens": 528.5, "avg_latency_s": 6.3 },
+        "L4": { "n": 10, "accuracy": 0.7, "boxed_rate": 0.7, "truncated_rate": 0.3, "unclosed_think_rate": 0.0, "loop_rate": 0.0, "avg_self_doubt": 0.1, "avg_completion_tokens": 770.2, "avg_latency_s": 6.8 },
+        "L5": { "n": 10, "accuracy": 0.3, "boxed_rate": 0.3, "truncated_rate": 0.7, "unclosed_think_rate": 0.0, "loop_rate": 0.0, "avg_self_doubt": 0.7, "avg_completion_tokens": 962.1, "avg_latency_s": 9.81 }
+      },
+      "wall_time_s": 290.3,
+      "peak_vram_mib": 18720.4
+    },
+    "math50_thinking_2048": {
+      "overall": {
+        "n": 50,
+        "accuracy": 0.32,
+        "boxed_rate": 0.46,
+        "truncated_rate": 0.82,
+        "unclosed_think_rate": 0.78,
+        "loop_rate": 0.14,
+        "avg_self_doubt": 3.16,
+        "avg_completion_tokens": 1944.5,
+        "avg_latency_s": 15.48
+      },
+      "by_level": {
+        "L1": { "n": 10, "accuracy": 0.5, "boxed_rate": 0.6, "truncated_rate": 0.6, "unclosed_think_rate": 0.5, "loop_rate": 0.2, "avg_self_doubt": 3.2, "avg_completion_tokens": 1854.1, "avg_latency_s": 12.91 },
+        "L2": { "n": 10, "accuracy": 0.6, "boxed_rate": 0.9, "truncated_rate": 0.7, "unclosed_think_rate": 0.6, "loop_rate": 0.0, "avg_self_doubt": 2.5, "avg_completion_tokens": 1841.8, "avg_latency_s": 12.84 },
+        "L3": { "n": 10, "accuracy": 0.3, "boxed_rate": 0.5, "truncated_rate": 0.9, "unclosed_think_rate": 0.9, "loop_rate": 0.2, "avg_self_doubt": 4.1, "avg_completion_tokens": 1944.6, "avg_latency_s": 12.74 },
+        "L4": { "n": 10, "accuracy": 0.2, "boxed_rate": 0.3, "truncated_rate": 0.9, "unclosed_think_rate": 0.9, "loop_rate": 0.1, "avg_self_doubt": 3.2, "avg_completion_tokens": 2033.9, "avg_latency_s": 12.8 },
+        "L5": { "n": 10, "accuracy": 0.0, "boxed_rate": 0.0, "truncated_rate": 1.0, "unclosed_think_rate": 1.0, "loop_rate": 0.2, "avg_self_doubt": 2.8, "avg_completion_tokens": 2048.0, "avg_latency_s": 26.08 }
+      },
+      "wall_time_s": 774.4,
+      "peak_vram_mib": 19304.3
+    },
+    "amc23_non_thinking_1536": {
+      "overall": {
+        "n": 40,
+        "accuracy": 0.5,
+        "boxed_rate": 0.525,
+        "truncated_rate": 0.475,
+        "unclosed_think_rate": 0.0,
+        "loop_rate": 0.05,
+        "avg_self_doubt": 0.33,
+        "avg_completion_tokens": 1238.3,
+        "avg_latency_s": 10.35
+      },
+      "by_level": {
+        "L6": { "n": 40, "accuracy": 0.5, "boxed_rate": 0.525, "truncated_rate": 0.475, "unclosed_think_rate": 0.0, "loop_rate": 0.05, "avg_self_doubt": 0.33, "avg_completion_tokens": 1238.3, "avg_latency_s": 10.35 }
+      },
+      "wall_time_s": 415.1,
+      "peak_vram_mib": 19304.3
+    }
+  }
+}

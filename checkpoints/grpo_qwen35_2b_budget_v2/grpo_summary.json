@@ -1,0 +1,18 @@
+{
+  "model": "Qwen/Qwen3.5-2B",
+  "reward_mode": "budget_loop_aware",
+  "max_steps": 96,
+  "num_generations": 8,
+  "max_completion_length": 2048,
+  "batch_size": 4,
+  "grad_accum": 2,
+  "generation_batch_size": 64,
+  "lr": 8e-05,
+  "beta_kl": 0.01,
+  "lora_r": 16,
+  "wall_time_s": 2448.8,
+  "peak_vram_mib": 8256.1,
+  "global_step": 96,
+  "training_loss": 0.03289,
+  "adapter_dir": "checkpoints/grpo_qwen35_2b_budget_v2/final_adapter"
+}

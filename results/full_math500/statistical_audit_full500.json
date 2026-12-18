@@ -1,0 +1,159 @@
+{
+  "full_math500_n": 500,
+  "accuracy_and_ci95": {
+    "2b_system1": {
+      "correct": 268,
+      "acc_pct": 53.6,
+      "ci95": [
+        49.22,
+        57.93
+      ]
+    },
+    "9b_reference": {
+      "correct": 316,
+      "acc_pct": 63.2,
+      "ci95": [
+        58.89,
+        67.31
+      ]
+    },
+    "2b_live_adaptive_router": {
+      "correct": 345,
+      "acc_pct": 69.0,
+      "ci95": [
+        64.81,
+        72.9
+      ]
+    }
+  },
+  "mcnemar_tests": {
+    "router_vs_9b": {
+      "b_only_A": 64,
+      "c_only_B": 35,
+      "chi2_cc": 7.919,
+      "p_exact_two_sided": 0.004640654088434273
+    },
+    "router_vs_2b_s1": {
+      "b_only_A": 82,
+      "c_only_B": 5,
+      "chi2_cc": 66.391,
+      "p_exact_two_sided": 5.077541690652957e-19
+    },
+    "9b_vs_2b_s1": {
+      "b_only_A": 74,
+      "c_only_B": 26,
+      "chi2_cc": 22.09,
+      "p_exact_two_sided": 1.6673626494500191e-06
+    }
+  },
+  "full500_s1_by_level": {
+    "L1": {
+      "n": 43,
+      "accuracy": 0.8372,
+      "avg_tokens": 524.0,
+      "truncated_rate": 0.1628
+    },
+    "L2": {
+      "n": 90,
+      "accuracy": 0.7333,
+      "avg_tokens": 644.6,
+      "truncated_rate": 0.2
+    },
+    "L3": {
+      "n": 105,
+      "accuracy": 0.6571,
+      "avg_tokens": 746.7,
+      "truncated_rate": 0.3333
+    },
+    "L4": {
+      "n": 128,
+      "accuracy": 0.5,
+      "avg_tokens": 846.3,
+      "truncated_rate": 0.4609
+    },
+    "L5": {
+      "n": 134,
+      "accuracy": 0.2463,
+      "avg_tokens": 940.8,
+      "truncated_rate": 0.709
+    }
+  },
+  "full500_s1_verification": {
+    "auroc_0.8b_prm": 0.9714,
+    "auroc_2b_logprob": 0.9073,
+    "ece_0.8b_prm": 0.036,
+    "ece_2b_logprob": 0.2969,
+    "clean_boxed_n": 286,
+    "clean_boxed_acc": 0.9196,
+    "clean_boxed_avg_prm": 0.9474,
+    "clean_boxed_avg_logprob": 0.8826,
+    "trunc_or_nobox_n": 214,
+    "trunc_or_nobox_acc": 0.0234,
+    "trunc_or_nobox_avg_prm": 0.0262,
+    "trunc_or_nobox_avg_logprob": 0.7548
+  },
+  "s2_recovery_stats": {
+    "escalated_n": 230,
+    "s2_solved_n": 95,
+    "s2_acc_on_hard_subset": 0.413,
+    "rescued_wrong_to_right": 82,
+    "regressed_right_to_wrong": 5,
+    "net_gain_problems": 77
+  },
+  "full500_pareto_sweep": [
+    {
+      "tau": 0.0,
+      "accuracy": 0.692,
+      "avg_tokens": 2664.5,
+      "s2_escalation_rate": 0.428
+    },
+    {
+      "tau": 0.25,
+      "accuracy": 0.692,
+      "avg_tokens": 2664.5,
+      "s2_escalation_rate": 0.428
+    },
+    {
+      "tau": 0.4,
+      "accuracy": 0.692,
+      "avg_tokens": 2664.5,
+      "s2_escalation_rate": 0.428
+    },
+    {
+      "tau": 0.55,
+      "accuracy": 0.692,
+      "avg_tokens": 2674.8,
+      "s2_escalation_rate": 0.432
+    },
+    {
+      "tau": 0.65,
+      "accuracy": 0.692,
+      "avg_tokens": 2674.8,
+      "s2_escalation_rate": 0.432
+    },
+    {
+      "tau": 0.72,
+      "accuracy": 0.688,
+      "avg_tokens": 2706.7,
+      "s2_escalation_rate": 0.44
+    },
+    {
+      "tau": 0.76,
+      "accuracy": 0.69,
+      "avg_tokens": 2739.7,
+      "s2_escalation_rate": 0.452
+    },
+    {
+      "tau": 0.8,
+      "accuracy": 0.69,
+      "avg_tokens": 2764.1,
+      "s2_escalation_rate": 0.46
+    }
+  ],
+  "showcase_ids": [
+    "test/number_theory/769.json (L5 Number Theory · Beats 9B!)",
+    "test/precalculus/675.json (L5 Precalculus · Beats 9B!)",
+    "test/algebra/853.json (L5 Algebra · Beats 9B!)",
+    "test/algebra/686.json (L5 Algebra · Beats 9B!)"
+  ]
+}

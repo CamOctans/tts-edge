@@ -1,0 +1,20 @@
+{
+  "base_model": "Qwen/Qwen3.5-0.8B",
+  "lora_r": 16,
+  "trainable_params": 9338880,
+  "total_params": 761731904,
+  "trainable_pct": 1.226,
+  "train_examples": 1774,
+  "train_problems": 225,
+  "val_examples": 189,
+  "val_problems": 24,
+  "zero_shot_val": {"val_loss": 1.4197, "val_acc": 0.4127, "val_auroc": 0.6347, "val_ece": 0.4874},
+  "best_step": 105,
+  "best_val_auroc": 0.9016,
+  "best_val_acc": 0.8413,
+  "best_val_ece_min": 0.0700,
+  "total_opt_steps": 168,
+  "elapsed_s": 1589.2,
+  "peak_vram_mib": 3876,
+  "adapter_path": "checkpoints/prm_qwen35_0.8b/best_adapter"
+}

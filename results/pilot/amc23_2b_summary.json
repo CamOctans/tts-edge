@@ -1,0 +1,41 @@
+{
+  "hardware": {
+    "timestamp_utc": "2026-12-17T07:30:32.301239+00:00",
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "python_version": "3.13.18",
+    "torch_version": "2.14.1+cu130",
+    "cuda_available": true,
+    "gpu_name": "NVIDIA L4",
+    "gpu_vram_total_mib": 22563.1,
+    "cuda_runtime": "13.0"
+  },
+  "mode": "amc23_2b_non_thinking_1536",
+  "summary": {
+    "overall": {
+      "n": 40,
+      "accuracy": 0.425,
+      "boxed_rate": 0.325,
+      "truncated_rate": 0.675,
+      "unclosed_think_rate": 0.0,
+      "loop_rate": 0.125,
+      "avg_self_doubt": 0.8,
+      "avg_completion_tokens": 1365.8,
+      "avg_latency_s": 3.83
+    },
+    "by_level": {
+      "L6": {
+        "n": 40,
+        "accuracy": 0.425,
+        "boxed_rate": 0.325,
+        "truncated_rate": 0.675,
+        "unclosed_think_rate": 0.0,
+        "loop_rate": 0.125,
+        "avg_self_doubt": 0.8,
+        "avg_completion_tokens": 1365.8,
+        "avg_latency_s": 3.83
+      }
+    },
+    "wall_time_s": 154.7,
+    "peak_vram_mib": 4458.3
+  }
+}

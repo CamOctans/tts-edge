@@ -1,0 +1,1713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Edge-TTS Search Tree Explorer — Explicit Classical Search vs. Implicit Long-CoT</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121931;
+      --panel-2: #182240;
+      --border: #26335b;
+      --text: #e6ecff;
+      --muted: #8fa1cc;
+      --accent: #38bdf8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 18px;
+      background: linear-gradient(90deg, #0f172a, #16213e);
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.2px;
+    }
+    .badge {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    select, button, label.btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 11px;
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover, label.btn:hover, select:hover {
+      border-color: var(--accent);
+      background: #1e2b52;
+    }
+    button.primary {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border-color: #38bdf8;
+      font-weight: 600;
+    }
+    button.primary:hover { filter: brightness(1.12); }
+    input[type="file"] { display: none; }
+
+    .problem-bar {
+      padding: 10px 18px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .problem-text {
+      font-size: 13.5px;
+      line-height: 1.5;
+      max-height: 74px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .metrics-strip {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+    .metric-pill {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      text-align: center;
+      min-width: 78px;
+    }
+    .metric-pill .lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+    .metric-pill .val { font-size: 14px; font-weight: 700; margin-top: 1px; }
+    .ok { color: var(--green); }
+    .bad { color: var(--red); }
+    .warn { color: var(--amber); }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      flex: 1;
+      min-height: 0;
+    }
+    .canvas-pane {
+      position: relative;
+      background: radial-gradient(circle at 20% 20%, #131d3a 0%, #0b1020 75%);
+      border-right: 1px solid var(--border);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .canvas-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      background: rgba(18, 25, 49, 0.85);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      gap: 10px;
+    }
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 11.5px;
+    }
+    .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+    #svgWrap {
+      flex: 1;
+      overflow: auto;
+      padding: 16px;
+    }
+    svg { display: block; min-width: 100%; min-height: 100%; }
+
+    .inspector-pane {
+      display: flex;
+      flex-direction: column;
+      background: var(--panel);
+      min-height: 0;
+    }
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      background: #0f162b;
+    }
+    .tab {
+      flex: 1;
+      text-align: center;
+      padding: 9px 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+    }
+    .tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      background: var(--panel);
+    }
+    .inspector-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px;
+      font-size: 13.5px;
+      line-height: 1.6;
+    }
+    .card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 11px 13px;
+      margin-bottom: 12px;
+    }
+    .card h4 {
+      margin: 0 0 8px 0;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--accent);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .kv-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      font-size: 12px;
+    }
+    .kv { background: #10172c; padding: 6px 8px; border-radius: 6px; border: 1px solid #202d52; }
+    .kv span { display: block; color: var(--muted); font-size: 10.5px; }
+    .kv strong { font-size: 13px; }
+    .step-box {
+      white-space: pre-wrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      background: #0d1326;
+      padding: 11px;
+      border-radius: 7px;
+      border: 1px solid #202d52;
+      overflow-x: auto;
+    }
+    .collapse-box {
+      border-color: rgba(239, 68, 68, 0.45);
+      background: rgba(127, 29, 29, 0.16);
+    }
+    .node-rect { cursor: pointer; transition: filter 0.15s ease; }
+    .node-rect:hover { filter: brightness(1.22); }
+    .doubt-hi {
+      background: rgba(239, 68, 68, 0.28);
+      color: #fca5a5;
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>Edge-TTS Search Tree Explorer</span>
+      <span class="badge">Qwen3.5-2B + 0.8B PRM</span>
+    </div>
+    <div class="toolbar">
+      <label class="btn" title="Load any .jsonl or .json trace file">
+        Load Trace JSON/JSONL
+        <input type="file" id="fileInput" accept=".json,.jsonl" />
+      </label>
+      <select id="problemSelect"></select>
+      <button id="btnStepBack" title="Previous expansion">&larr; Step</button>
+      <button id="btnPlay" class="primary">Play Replay</button>
+      <button id="btnStepFwd" title="Next expansion">Step &rarr;</button>
+      <button id="btnShowAll">Show Full Tree</button>
+    </div>
+  </header>
+
+  <div class="problem-bar">
+    <div class="problem-text" id="problemText">Loading demo trace...</div>
+    <div class="metrics-strip" id="metricsStrip"></div>
+  </div>
+
+  <div class="workspace">
+    <div class="canvas-pane">
+      <div class="canvas-controls">
+        <div id="replayLabel">Showing all nodes</div>
+        <div class="legend">
+          <span><i class="dot" style="background:#10b981"></i>High Value (&ge;0.75)</span>
+          <span><i class="dot" style="background:#f59e0b"></i>Medium (0.45–0.75)</span>
+          <span><i class="dot" style="background:#ef4444"></i>Low / Flawed (&lt;0.45)</span>
+          <span><i class="dot" style="background:transparent;border:2px dashed #64748b"></i>Pruned</span>
+          <span><i class="dot" style="background:#38bdf8"></i>Selected Path</span>
+        </div>
+      </div>
+      <div id="svgWrap"><svg id="treeSvg"></svg></div>
+    </div>
+
+    <div class="inspector-pane">
+      <div class="tabs">
+        <div class="tab active" data-tab="node">Selected Node Inspector</div>
+        <div class="tab" data-tab="compare">vs. Native Long-CoT Collapse</div>
+      </div>
+      <div class="inspector-body" id="inspectorBody"></div>
+    </div>
+  </div>
+
+  <script>
+    // Built-in showcase sample so the HTML works immediately standalone before loading real JSONL files
+    const BUILTIN_DEMO = [{"id": "test/number_theory/769.json (L5 Number Theory · Beats 9B!)", "raw_id": "test/number_theory/769.json", "level": 5, "subject": "Number Theory", "algorithm": "Hybrid Macro-A* (0.5·PRM + 0.5·LogProb)", "problem": "What is the remainder when $129^{34}+96^{38}$ is divided by $11$?", "gold_answer": "9", "extracted_answer": "9", "is_correct": true, "beat_9b": true, "s1_prm_score": 0.0043, "s1_logprob_score": 0.8275, "s1_truncated": true, "s1_has_boxed": false, "comparison_label": "Implicit Long-CoT (2B Thinking 2K · AccOnly-GRPO Ablation)", "comparison_badge": "OVERTHINKING COLLAPSE", "total_completion_tokens": 4191, "wall_time_s": 11.779, "selected_node_id": 18, "native_thinking_trace": "[Qwen3.5-2B Thinking 2K (AccOnly-GRPO) — Unclosed=True, Loop=True, SelfDoubt=7]
+
+<think>
+The user wants to find the remainder of $129^{34} + 96^{38}$ when divided by $11$.
+
+Let $N = 129^{34} + 96^{38}$.
+We need to compute $N \pmod{11}$.
+
+First, let's find the remainders of the bases modulo 11.
+$129 \pmod{11}$:
+$129 = 11 \times 11 + 8$.
+$11 \times 11 = 121$.
+$129 - 121 = 8$.
+So, $129 \equiv 8 \pmod{11}$.
+Alternatively, $129 \equiv -3 \pmod{11}$.
+
+$96 \pmod{11}$:
+$96 = 11 \times 8 + 8$.
+$11 \times 8 = 88$.
+$96 - 88 = 8$.
+So, $96 \equiv 8 \pmod{11}$.
+Alternatively, $96 \equiv -3 \pmod{11}$.
+
+So, $129^{34} \equiv (-3)^{34} \pmod{11}$.
+And $96^{38} \equiv (-3)^{38} \pmod{11}$.
+
+The expression becomes $(-3)^{34} + (-3)^{38} \pmod{11}$.
+Since $34$ and $38$ are even numbers, $(-3)^{34} = 3^{34}$ and $(-3)^{38} = 3^{38}$.
+So we need to calculate $3^{34} + 3^{38} \pmod{11}$.
+
+Let's use Fermat's Little Theorem.
+For a prime $p$, $a^{p-1} \equiv 1 \pmod{p}$ if $a$ is not divisible by $p$.
+Here $p=11$.
+So $3^{10} \equiv 1 \pmod{11}$.
+
+We can reduce the exponents modulo $10$.
+$34 \pmod{10} = 4$.
+$38 \pmod{10} = 8$.
+
+So, $3^{34} \equiv 3^4 \pmod{11}$.
+And $3^{38} \equiv 3^8 \pmod{11}$.
+
+Now we need to calculate $3^4 + 3^8 \pmod{11}$.
+$3^4 = 81$.
+$81 = 7 \times 11 + 4$.
+So $3^4 \equiv 4 \pmod{11}$.
+
+$3^8 = (3^4)^2 \equiv 4^2 \pmod{11}$.
+$4^2 = 16$.
+$16 = 1 \times 11 + 5$.
+So $3^8 \equiv 5 \pmod{11}$.
+
+The sum is $4 + 5 = 9$.
+So the remainder is $9$.
+
+Let's double check the calculations.
+Base 129:
+$129 / 11$: $110 + 19 = 110 + 11 + 8$. Remainder 8. Correct.
+Base 96:
+$96 / 11$: $88 + 8$. Remainder 8. Correct.
+Exponents: 34 and 38.
+$8^{34} + 8^{38} \pmod{11}$.
+$8 \equiv -3 \pmod{11}$.
+$(-3)^{34} + (-3)^{38} = 3^{34} + 3^{38}$.
+Fermat's Little Theorem: $a^{10} \equiv 1 \pmod{11}$.
+Exponent 34 mod 10 is 4.
+Exponent 38 mod 10 is 8.
+$3^4 + 3^8$.
+$3^4 = 81$. $81 / 11 = 7$ rem 4. Correct.
+$3^8 = (3^4)^2 = 81^2 = 4^2 = 16$. $16 / 11 = 1$ rem 5. Correct.
+Sum $4 + 5 = 9$.
+
+Wait, is there any possibility of calculation error?
+$3^4 = 81$.
+$81 - 77 = 4$. Yes.
+$3^8 = 6561$.
+$6561 / 11$.
+$6561 = 6000 + 561$.
+$6000 = 11 \times 545 + 5$.
+$561 = 11 \times 51$.
+$11 \times 51 = 561$.
+So $6561$ is divisible by 11?
+Wait. $3^4 = 81$. $81 \equiv 4$.
+$3^8 = 4^2 = 16 \equiv 5$.
+Let's c", "nodes": [{"node_id": 0, "parent_id": null, "depth": 0, "step_text": "<ROOT>", "step_tokens": 0, "cum_tokens": 0, "mean_logprob": 0.0, "prior": 1.0, "value_score": 0.5, "g_cost": 0.0, "f_score": 1.25, "visits": 0, "q_value": 0.5, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [1, 2]}, {"node_id": 1, "parent_id": 0, "depth": 1, "step_text": "To find the remainder when $129^{34} + 96^{38}$ is divided by $11$, we need to evaluate the expression modulo $11$.
+
+The expression is:
+$$ E = 129^{34} + 96^{38} \pmod{11} $$
+
+### Step 1: Reduce the bases modulo $11$
+
+We calculate $129 \pmod{11}$ and $96 \pmod{11}$.
+
+For $129$:
+$$ 129 = 11 \times 11 + 8 $$
+$$ 11 \times 10 = 110, \quad 11 \times 1 = 11, \quad 110 + 11 = 121 $$
+$$ 129 - 121 = 8 $$
+So, $129 \equiv 8 \pmod{11}$.
+Alternatively, using the property $x \equiv -1 \pmod{11}$:
+$$ 8 \equiv -3 \pmod{11} $$
+However, $8 \equiv -3$ is not quite right for simple powers unless we check $8 \equiv -3", "step_tokens": 280, "cum_tokens": 280, "mean_logprob": -0.1823, "prior": 1.0, "value_score": 0.3392, "g_cost": 0.112, "f_score": 1.764, "visits": 1, "q_value": 0.3392, "is_terminal": false, "pruned": true, "extracted_answer": "", "children_ids": []}, {"node_id": 2, "parent_id": 0, "depth": 1, "step_text": "To find the remainder when $129^{34}+96^{38}$ is divided by $11$, we can use modular arithmetic. Specifically, we need to evaluate the expression modulo $11$.
+
+The rule for modular arithmetic states that $(a + b) \pmod n = ((a \pmod n) + (b \pmod n)) \pmod n$.
+Therefore, we need to compute:
+$$ (129^{34} + 96^{38}) \pmod{11} $$
+
+### Step 1: Simplify the base numbers modulo 11
+
+", "step_tokens": 134, "cum_tokens": 134, "mean_logprob": -0.1923, "prior": 1.0, "value_score": 0.3763, "g_cost": 0.0536, "f_score": 1.6128, "visits": 1, "q_value": 0.3763, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [3, 4]}, {"node_id": 3, "parent_id": 2, "depth": 2, "step_text": "We calculate $129 \pmod{11}$ and $96 \pmod{11}$.
+
+For $129$:
+$$ 129 = 11 \times 11 + 8 $$
+$$ 129 \equiv 8 \pmod{11} $$
+Alternatively, $129 = 11 \times 11 + 8$ is incorrect. Let's re-calculate:
+$11 \times 10 = 110$, so $129 - 110 = 19$.
+$19 - 11 = 8$.
+So, $129 \equiv 8 \pmod{11}$.
+Note that $8 \equiv -3 \pmod{11}$. It is often easier to work with negative numbers or smaller positive integers. Let's stick with $8$ for now, but keep in mind that $8 \equiv -3$.
+
+", "step_tokens": 213, "cum_tokens": 347, "mean_logprob": -0.1677, "prior": 1.0, "value_score": 0.4133, "g_cost": 0.1388, "f_score": 1.6056, "visits": 1, "q_value": 0.4133, "is_terminal": false, "pruned": true, "extracted_answer": "", "children_ids": []}, {"node_id": 4, "parent_id": 2, "depth": 2, "step_text": "**For the base 129:**
+We calculate $129 \pmod{11}$.
+$129 = 11 \times 11 + 8$
+$11 \times 11 = 121$
+$129 - 121 = 8$
+So, $129 \equiv 8 \pmod{11}$.
+Since $8 \equiv -3 \pmod{11}$, we can also write $129 \equiv -3 \pmod{11}$.
+
+**For the base 96:**
+We calculate $96 \pmod{11}$.
+$96 = 11 \times 8 + 8$
+$11 \times 8 = 88$
+$96 - 88 = 8$
+So, $96 \equiv 8 \pmod{11}$.
+Since $8 \equiv -3 \pmod{11}$, we can also write $96 \equiv -3 \pmod{11}$.
+
+", "step_tokens": 244, "cum_tokens": 378, "mean_logprob": -0.0763, "prior": 1.0, "value_score": 0.5339, "g_cost": 0.1512, "f_score": 1.3164, "visits": 1, "q_value": 0.5339, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [5, 6]}, {"node_id": 5, "parent_id": 4, "depth": 3, "step_text": "### Step 2: Substitute the simplified bases into the expression
+
+The expression becomes:
+$$ (129^{34} + 96^{38}) \equiv (8^{34} + 8^{38}) \pmod{11} $$
+Using the equivalence $8 \equiv -3$:
+$$ (8^{34} + 8^{38}) \equiv ((-3)^{34} + (-3)^{38}) \pmod{11} $$
+
+### Step 3: Evaluate the powers
+
+Let's analyze the powers of $-3$ modulo $11$.
+Note that $(-3)^{34} = ((-3)^2)^{17} = 9^{17}$. Also $9 \equiv -2 \pmod{11}$.
+Alternatively, let's look at the parity of the exponents.
+The exponent is $34$, which is an even number.
+The exponent is $38$, which is an even number.
+
+", "step_tokens": 223, "cum_tokens": 601, "mean_logprob": -0.1884, "prior": 1.0, "value_score": 0.5994, "g_cost": 0.2404, "f_score": 1.2419, "visits": 1, "q_value": 0.5994, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [15, 16]}, {"node_id": 6, "parent_id": 4, "depth": 3, "step_text": "Now the expression becomes:
+$$ (8^{34} + 8^{38}) \pmod{11} $$
+
+### Step 2: Simplify the exponents using Fermat's Little Theorem
+
+Fermat's Little Theorem states that if $p$ is a prime number and $a$ is an integer not divisible by $p$, then:
+$$ a^{p-1} \equiv 1 \pmod p $$
+
+Here, $p = 11$.
+So, for any integer $a$ such that $11 \nmid a$, we have:
+$$ a^{10} \equiv 1 \pmod{11} $$
+
+", "step_tokens": 148, "cum_tokens": 526, "mean_logprob": -0.1196, "prior": 1.0, "value_score": 0.5982, "g_cost": 0.2104, "f_score": 1.2149, "visits": 1, "q_value": 0.5982, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [7, 8]}, {"node_id": 7, "parent_id": 6, "depth": 4, "step_text": "We need to reduce the exponents $34$ and $38$ modulo $10$.
+
+**For the exponent 34:**
+$34 = 3 \times 10 + 4$.
+Thus, $34 \equiv 4 \pmod{10}$.
+So, $8^{34} \equiv 8^4 \pmod{11}$.
+
+**For the exponent 38:**
+$38 = 3 \times 10 + 8$.
+Thus, $38 \equiv 8 \pmod{10}$.
+So, $8^{38} \equiv 8^8 \pmod{11}$.
+
+### Step 3: Evaluate the simplified powers
+
+Now we calculate $8^4 \pmod{11}$ and $8^8 \pmod{11}$.
+
+", "step_tokens": 192, "cum_tokens": 718, "mean_logprob": -0.1044, "prior": 1.0, "value_score": 0.6865, "g_cost": 0.2872, "f_score": 1.0709, "visits": 1, "q_value": 0.6865, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [11, 12]}, {"node_id": 8, "parent_id": 6, "depth": 4, "step_text": "We can use this to reduce the exponents $34$ and $38$.
+
+**For the exponent 34:**
+Since $34 = 3 \times 10 + 4$, we can write:
+$$ 8^{34} = 8^{3 \times 10 + 4} = (8^{10})^3 \cdot 8^4 $$
+Using $8^{10} \equiv 1 \pmod{11}$:
+$$ 8^{34} \equiv 1^3 \cdot 8^4 \equiv 8^4 \pmod{11} $$
+
+**For the exponent 38:**
+Since $38 = 3 \times 10 + 8$, we can write:
+$$ 8^{38} = 8^{3 \times 10 + 8} = (8^{10})^3 \cdot 8^8 $$
+Using $8^{10} \equiv 1 \pmod{11}$:
+$$ 8^{38} \equiv 1^3 \cdot 8^8 \equiv 8^8 \pmod{11} $$
+
+", "step_tokens": 263, "cum_tokens": 789, "mean_logprob": -0.0544, "prior": 1.0, "value_score": 0.7097, "g_cost": 0.3156, "f_score": 1.0413, "visits": 1, "q_value": 0.7097, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [9, 10]}, {"node_id": 9, "parent_id": 8, "depth": 5, "step_text": "Now the expression is:
+$$ (8^4 + 8^8) \pmod{11} $$
+
+### Step 3: Calculate the values of $8^4$ and $8^8$ modulo 11
+
+**Calculate $8^4 \pmod{11}$:**
+$8 \equiv -3 \pmod{11}$
+$$ 8^4 \equiv (-3)^4 \pmod{11} $$
+$$ (-3)^4 = (-3) \times (-3) \times (-3) \times (-3) = 81 $$
+Now reduce $81 \pmod{11}$:
+$81 = 7 \times 11 + 4$
+$81 \equiv 4 \pmod{11}$
+Alternatively, using positive bases:
+$8^2 = 64 = 5 \times 11 + 9 \equiv -2 \pmod{11}$
+$8^4 \equiv (-2)^2 = 4 \pmod{11}$.
+
+", "step_tokens": 235, "cum_tokens": 1024, "mean_logprob": -0.134, "prior": 1.0, "value_score": 0.6949, "g_cost": 0.4096, "f_score": 1.1724, "visits": 1, "q_value": 0.6949, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [13, 14]}, {"node_id": 10, "parent_id": 8, "depth": 5, "step_text": "### Step 3: Evaluate the reduced expression
+
+Now substitute the simplified terms back into the original expression:
+$$ 129^{34} + 96^{38} \equiv 8^{34} + 8^{38} \pmod{11} \equiv 8^4 + 8^8 \pmod{11} $$
+
+We need to calculate $8^4$ and $8^8$ modulo $11$.
+
+**Calculate $8^4 \pmod{11}$:**
+$8^1 = 8$
+$8^2 = 64 = 5 \times 11 + 9 \equiv 9 \pmod{11}$
+$8^3 = 8^2 \times 8 \equiv 9 \times 8 = 72$
+$72 = 6 \times 11 + 6 \equiv 6 \pmod{11}$
+Alternatively, notice that $8 \equiv -3$. So $8^4 \equiv (-3)^4 = 81$.
+$81 = 7 \times 11 + 4 \equiv 4 \pmod{11}$.
+So, $8^4 \equiv 4 \pmod{1", "step_tokens": 280, "cum_tokens": 1069, "mean_logprob": -0.1251, "prior": 1.0, "value_score": 0.3767, "g_cost": 0.4276, "f_score": 1.9858, "visits": 1, "q_value": 0.3767, "is_terminal": false, "pruned": true, "extracted_answer": "", "children_ids": []}, {"node_id": 11, "parent_id": 7, "depth": 5, "step_text": "**Calculate $8^4 \pmod{11}$:**
+$$ 8^4 = (8^2)^2 = 64^2 $$
+Divide $64$ by $11$: $64 = 5 \times 11 + 9$.
+So, $64 \equiv 9 \pmod{11}$.
+Now square $9$:
+$$ 9^2 = 81 $$
+Divide $81$ by $11$: $81 = 7 \times 11 + 4$.
+So, $81 \equiv 4 \pmod{11}$.
+
+Alternatively, using negative bases:
+$8 \equiv -3 \pmod{11}$.
+$8^4 \equiv (-3)^4 = 3^4 = 81 \equiv 4 \pmod{11}$.
+
+**Calculate $8^8 \pmod{11}$:**
+$$ 8^8 = (8^4)^2 $$
+From the previous step, we know $8^4 \equiv 4 \pmod{11}$.
+$$ 8^8 \equiv 4^2 = 16 \pmod{11} $$
+Divide $16$ by", "step_tokens": 280, "cum_tokens": 998, "mean_logprob": -0.1083, "prior": 1.0, "value_score": 0.3882, "g_cost": 0.3992, "f_score": 1.9287, "visits": 1, "q_value": 0.3882, "is_terminal": false, "pruned": true, "extracted_answer": "", "children_ids": []}, {"node_id": 12, "parent_id": 7, "depth": 5, "step_text": "First, calculate $8^2$:
+$8^2 = 64$.
+$64 = 11 \times 5 + 9$.
+So, $8^2 \equiv 9 \pmod{11}$.
+Note that $9 \equiv -2 \pmod{11}$.
+
+Next, calculate $8^4$:
+$8^4 = (8^2)^2 \equiv 9^2 \pmod{11}$.
+$9^2 = 81$.
+$81 = 11 \times 7 + 4$.
+So, $8^4 \equiv 4 \pmod{11}$.
+
+Next, calculate $8^8$:
+$8^8 = (8^4)^2 \equiv 4^2 \pmod{11}$.
+$4^2 = 16$.
+$16 = 11 \times 1 + 5$.
+So, $8^8 \equiv 5 \pmod{11}$.
+
+", "step_tokens": 231, "cum_tokens": 949, "mean_logprob": -0.0509, "prior": 1.0, "value_score": 0.6503, "g_cost": 0.3796, "f_score": 1.2538, "visits": 1, "q_value": 0.6503, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [17, 18]}, {"node_id": 13, "parent_id": 9, "depth": 6, "step_text": "So, $8^4 \equiv 4 \pmod{11}$.
+
+**Calculate $8^8 \pmod{11}$:**
+We can calculate $8^8$ by squaring $8^4$ or by reducing powers directly.
+Using the previous result $8^4 \equiv 4 \pmod{11}$:
+$$ 8^8 = (8^4)^2 \equiv 4^2 \pmod{11} $$
+$$ 4^2 = 16 $$
+Now reduce $16 \pmod{11}$:
+$16 = 1 \times 11 + 5$
+$16 \equiv 5 \pmod{11}$.
+
+Alternatively, using negative bases:
+$8 \equiv -3 \pmod{11}$
+$8^2 \equiv (-3)^2 = 9 \equiv -2 \pmod{11}$
+$8^4 \equiv (-2)^2 = 4 \equiv -7 \pmod{11}$
+$8^8 \equiv (-7)^2 = 49$
+$49 = 4 \times 11 + 5 \equiv 5 \pmod{11}$.
+
+", "step_tokens": 276, "cum_tokens": 1300, "mean_logprob": -0.1189, "prior": 1.0, "value_score": 0.5401, "g_cost": 0.52, "f_score": 1.6698, "visits": 1, "q_value": 0.5401, "is_terminal": false, "pruned": true, "extracted_answer": "", "children_ids": []}, {"node_id": 14, "parent_id": 9, "depth": 6, "step_text": "**Calculate $8^8 \pmod{11}$:**
+$$ 8^8 \equiv (-3)^8 \pmod{11} $$
+$$ (-3)^8 = 3^8 $$
+Let's compute powers of 3 modulo 11:
+$3^1 = 3$
+$3^2 = 9$
+$3^3 = 27 \equiv 5$
+$3^4 = 27 \times 3 = 81 \equiv 4$
+$3^5 = 4 \times 3 = 12 \equiv 1$
+Since $3^5 \equiv 1 \pmod{11}$, the cycle length is 5.
+We need $3^8$.
+$3^8 = 3^{5+3} = 3^5 \cdot 3^3 \equiv 1 \cdot 5 \equiv 5 \pmod{11}$.
+Or using negative base:
+$8^8 \equiv (-3)^8 \equiv 3^8 \equiv 5 \pmod{11}$.
+
+", "step_tokens": 247, "cum_tokens": 1271, "mean_logprob": -0.1241, "prior": 1.0, "value_score": 0.5365, "g_cost": 0.5084, "f_score": 1.6671, "visits": 1, "q_value": 0.5365, "is_terminal": false, "pruned": true, "extracted_answer": "", "children_ids": []}, {"node_id": 15, "parent_id": 5, "depth": 4, "step_text": "Since the exponent is even, $(-a)^{\text{even}} = a^{\text{even}}$.
+So:
+$$ (-3)^{34} = 3^{34} $$
+$$ (-3)^{38} = 3^{38} $$
+
+Now substitute these back into the sum:
+$$ 3^{34} + 3^{38} \pmod{11} $$
+
+### Step 4: Simplify further using properties of powers of 3
+
+Let's express $3^{34}$ and $3^{38}$ in terms of $3^{\text{something}}$ where the exponent is related to the order of 3 modulo 11.
+The order of 3 modulo 11:
+$3^1 = 3$
+$3^2 = 9$
+$3^3 = 27 \equiv 5$
+$3^4 = 13 \equiv 2$
+$3^5 = 6$
+$3^6 = 18 \equiv 7$
+$3^7 = 21 \equiv 10 \equiv -1$
+$3^8 \equiv -3$
+$3^9 \equiv -9 \equiv 2$
+$3", "step_tokens": 280, "cum_tokens": 881, "mean_logprob": -0.1907, "prior": 1.0, "value_score": 0.333, "g_cost": 0.3524, "f_score": 2.0199, "visits": 1, "q_value": 0.333, "is_terminal": false, "pruned": true, "extracted_answer": "", "children_ids": []}, {"node_id": 16, "parent_id": 5, "depth": 4, "step_text": "For any integer $x$, $x^{\text{even}} \equiv (-x)^{\text{even}} \pmod n$ if $n$ is not necessarily 2, but specifically $x^k \equiv (-x)^k$ when $k$ is even.
+So:
+$$ 8^{34} \equiv (-3)^{34} \equiv 3^{34} \pmod{11} $$
+$$ 8^{38} \equiv (-3)^{38} \equiv 3^{38} \pmod{11} $$
+
+Now let's calculate $3^{34} + 3^{38} \pmod{11}$.
+Factor out $3^{34}$:
+$$ 3^{34} + 3^{38} = 3^{34}(1 + 3^4) $$
+Calculate $3^4$:
+$3^1 = 3$
+$3^2 = 9$
+$3^3 = 27 \equiv 5 \pmod{11}$
+$3^4 = 3 \times 5 = 15 \equiv 4 \pmod{11}$
+So, $3^4 \equiv 4 \pmod", "step_tokens": 280, "cum_tokens": 881, "mean_logprob": -0.1825, "prior": 1.0, "value_score": 0.3379, "g_cost": 0.3524, "f_score": 2.0076, "visits": 1, "q_value": 0.3379, "is_terminal": false, "pruned": true, "extracted_answer": "", "children_ids": []}, {"node_id": 17, "parent_id": 12, "depth": 6, "step_text": "Alternatively, using $8 \equiv -3$:
+$(-3)^2 = 9$.
+$(-3)^4 = 81 \equiv 4$.
+$(-3)^8 = 4^2 = 16 \equiv 5$.
+
+### Step 4: Sum the results and find the final remainder
+
+The original expression was $129^{34} + 96^{38}$.
+Substituting the modular equivalents:
+$$ 8^{34} + 8^{38} \equiv 8^4 + 8^8 \pmod{11} $$
+$$ \equiv 4 + 5 \pmod{11} $$
+$$ \equiv 9 \pmod{11} $$
+
+The sum is $9$, which is less than $11$.
+Therefore, the remainder is $9$.
+
+\boxed{9}", "step_tokens": 194, "cum_tokens": 1143, "mean_logprob": -0.1371, "prior": 1.0, "value_score": 0.7467, "g_cost": 0.4572, "f_score": 1.0904, "visits": 1, "q_value": 0.7467, "is_terminal": true, "pruned": false, "extracted_answer": "9", "children_ids": []}, {"node_id": 18, "parent_id": 12, "depth": 6, "step_text": "Alternatively, using $8 \equiv -3$:
+$(-3)^8 = 3^8$.
+$3^2 = 9 \equiv -2$.
+$3^4 \equiv (-2)^2 = 4$.
+$3^8 \equiv 4^2 = 16 \equiv 5$.
+This confirms the result.
+
+### Step 4: Combine the results
+
+The original expression modulo $11$ is:
+$$ 8^{34} + 8^{38} \equiv 4 + 5 \pmod{11} $$
+$$ 4 + 5 = 9 $$
+
+Since $9 < 11$, the remainder is $9$.
+
+### Conclusion
+
+The remainder when $129^{34}+96^{38}$ is divided by $11$ is $9$.
+
+\boxed{9}", "step_tokens": 191, "cum_tokens": 1140, "mean_logprob": -0.0798, "prior": 1.0, "value_score": 0.8857, "g_cost": 0.456, "f_score": 0.7417, "visits": 1, "q_value": 0.8857, "is_terminal": true, "pruned": false, "extracted_answer": "9", "children_ids": []}]}, {"id": "test/precalculus/675.json (L5 Precalculus · Beats 9B!)", "raw_id": "test/precalculus/675.json", "level": 5, "subject": "Precalculus", "algorithm": "Hybrid Macro-A* (0.5·PRM + 0.5·LogProb)", "problem": "Find the smallest positive real number $C$ for which
+\[\left\| \begin{pmatrix} 2 & 3 \\ 0 & -2 \end{pmatrix} \bold{v} \right\| \le C \|\bold{v}\|\]for all two-dimensional vectors $\bold{v}.$
+
+Note that for a two-dimensional vector $\mathbf{a},$ $\|\mathbf{a}\|$ is the magnitude of $\mathbf{a}.$", "gold_answer": "4", "extracted_answer": "4", "is_correct": true, "beat_9b": true, "s1_prm_score": 0.0005, "s1_logprob_score": 0.7936, "s1_truncated": true, "s1_has_boxed": false, "comparison_label": "System-1 Fast Pass (Qwen3.5-2B Non-Thinking 1K Greedy)", "comparison_badge": "TRUNCATED FAILURE", "total_completion_tokens": 3823, "wall_time_s": 11.389, "selected_node_id": 20, "native_thinking_trace": "[System-1 Fast Pass Failed (Truncated=True, HasBoxed=False, 0.8B PRM=0.0005, 2B LogProb=0.7936, 9B Ref Correct=False) -> Escalated to System-2 Hybrid Macro-A*!]
+
+To find the smallest positive real number $C$ such that $\left\| \begin{pmatrix} 2 & 3 \\ 0 & -2 \end{pmatrix} \bold{v} \right\| \le C \|\bold{v}\|$ for all two-dimensional vectors $\bold{v}$, we are looking for the **operator norm** (or induced 2-norm) of the matrix $A = \begin{pmatrix} 2 & 3 \\ 0 & -2 \end{pmatrix}$.
+
+The operator norm is defined as:
+\[ C = \sup_{\bold{v} \neq \bold{0}} \frac{\|A\bold{v}\|}{\|\bold{v}\|} = \max_{\|\bold{v}\|=1} \|A\bold{v}\| \]
+
+### Step 1: Analyze the properties of the matrix
+The matrix $A$ is a diagonal matrix with entries $2$ and $-2$.
+Let $\bold{v} = \begin{pmatrix} x \\ y \end{pmatrix}$.
+Then:
+\[ A\bold{v} = \begin{pmatrix} 2 & 3 \\ 0 & -2 \end{pmatrix} \begin{pmatrix} x \\ y \end{pmatrix} = \begin{pmatrix} 2x + 3y \\ -2y \end{pmatrix} \]
+
+### Step 2: Calculate the squared norm of $A\bold{v}$
+The squared Euclidean norm is given by:
+\[ \|A\bold{v}\|^2 = (2x + 3y)^2 + (-2y)^2 \]
+\[ \|A\bold{v}\|^2 = (2x + 3y)^2 + 4y^2 \]
+\[ \|A\bold{v}\|^2 = 4x^2 + 12xy + 9y^2 + 4y^2 \]
+\[ \|A\bold{v}\|^2 = 4x^2 + 12xy + 13y^2 \]
+
+### Step 3: Minimize the ratio $\frac{\|A\bold{v}\|}{\|\bold{v}\|}$
+We want to find the minimum value of $\frac{\|A\bold{v}\|}{\|\bold{v}\|}$. Let's assume $\|\bold{v}\| = 1$. Then $x^2 + y^2 = 1$.
+We need to minimize $f(x, y) = 4x^2 + 12xy + 13y^2$ subject to $x^2 + y^2 = 1$.
+
+Let's try to express this as a quadratic form. The expression is:
+\[ 4x^2 + 12xy + 13y^2 = \begin{pmatrix} x & y \end{pmatrix} \begin{pmatrix} 4 & 6 \\ 6 & 13 \end{pmatrix} \begin{pmatrix} x \\ y \end{pmatrix} \]
+Let $M = \begin{pmatrix} 4 & 6 \\ 6 & 13 \end{pmatrix}$. We want to find the minimum eigenvalue of $M$.
+
+The characteristic equation of $M$ is:
+\[ \det(M - \lambda I) = 0 \]
+\[ \det \begin{pmatrix} 4-\lambda & 6 \\ 6 & 13-\lambda \end{pmatrix} = 0 \]
+\[ (4-\lambda)(13-\lambda) - 36 = 0 \]
+\[ \lambda^2 - 17\lambda + 52 - 36 = 0 \]
+\[ \lambda^2 - 17\lambda + 16 = 0 \]
+
+Solving for $\lambda$:
+\[ (\lambda - 1)(\lambda - 16) = 0 \]
+The eigenvalues are $\lambda_1 = 1$ and $\lambda_2 = 16$.
+
+The minimum value of the quadratic form $f(x, y)$ subject to $\|\bold{v}\|=1$ is the smallest eigenvalue, which is $\lambda_{\min} = 1$.
+Thus, the mi", "nodes": [{"node_id": 0, "parent_id": null, "depth": 0, "step_text": "<ROOT>", "step_tokens": 0, "cum_tokens": 0, "mean_logprob": 0.0, "prior": 1.0, "value_score": 0.5, "g_cost": 0.0, "f_score": 1.25, "visits": 0, "q_value": 0.5, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [1, 2]}, {"node_id": 1, "parent_id": 0, "depth": 1, "step_text": "To find the smallest positive real number $C$ such that $\left\| \begin{pmatrix} 2 & 3 \\ 0 & -2 \end{pmatrix} \bold{v} \right\| \le C \|\bold{v}\|$ for all two-dimensional vectors $\bold{v}$, we are looking for the operator norm of the matrix $A = \begin{pmatrix} 2 & 3 \\ 0 & -2 \end{pmatrix}$.
+
+The operator norm is defined as:
+\[ \|A\| = \sup_{\bold{v} \neq \bold{0}} \frac{\|A\bold{v}\|}{\|\bold{v}\|} \]
+
+", "step_tokens": 160, "cum_tokens": 160, "mean_logprob": -0.0709, "prior": 1.0, "value_score": 0.4365, "g_cost": 0.064, "f_score": 1.4728, "visits": 1, "q_value": 0.4365, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [3, 4]}, {"node_id": 2, "parent_id": 0, "depth": 1, "step_text": "To find the smallest positive real number $C$ such that $\left\| \begin{pmatrix} 2 & 3 \\ 0 & -2 \end{pmatrix} \bold{v} \right\| \le C \|\bold{v}\|$ for all two-dimensional vectors $\bold{v}$, we are looking for the **operator norm** of the matrix $A = \begin{pmatrix} 2 & 3 \\ 0 & -2 \end{pmatrix}$.
+
+The operator norm is defined as:
+\[ C = \sup_{\bold{v} \neq \bold{0}} \frac{\left\| A \bold{v} \right\|}{\|\bold{v}\|} \]
+
+", "step_tokens": 164, "cum_tokens": 164, "mean_logprob": -0.0702, "prior": 1.0, "value_score": 0.4336, "g_cost": 0.0656, "f_score": 1.4816, "visits": 1, "q_value": 0.4336, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [5, 6]}, {"node_id": 3, "parent_id": 1, "depth": 2, "step_text": "This supremum is equal to the maximum eigenvalue of the matrix $A$ in the case where the norm is the Euclidean norm (the standard $\ell_2$ norm). Specifically, for a real symmetric matrix, the maximum eigenvalue is the operator norm. For a general matrix, the operator norm is the largest singular value, which is the square root of the largest eigenvalue of the matrix $A^T A$.
+
+", "step_tokens": 88, "cum_tokens": 248, "mean_logprob": -0.3747, "prior": 1.0, "value_score": 0.2439, "g_cost": 0.0992, "f_score": 1.9894, "visits": 1, "q_value": 0.2439, "is_terminal": false, "pruned": true, "extracted_answer": "", "children_ids": []}, {"node_id": 4, "parent_id": 1, "depth": 2, "step_text": "Geometrically, this represents the maximum scaling factor by which the matrix can stretch a non-zero vector. This maximum value is always equal to the largest singular value of the matrix.
+
+**Step 1: Find the singular values of the matrix.**
+The singular values of a matrix $A$ are the square roots of the eigenvalues of the matrix $A^T A$.
+Let $A = \begin{pmatrix} 2 & 3 \\ 0 & -2 \end{pmatrix}$.
+First, compute $A^T$:
+\[ A^T = \begin{pmatrix} 2 & 0 \\ 3 & -2 \end{pmatrix} \]
+
+", "step_tokens": 147, "cum_tokens": 307, "mean_logprob": -0.1656, "prior": 1.0, "value_score": 0.3628, "g_cost": 0.1228, "f_score": 1.7158, "visits": 1, "q_value": 0.3628, "is_terminal": false, "pruned": true, "extracted_answer": "", "children_ids": []}, {"node_id": 5, "parent_id": 2, "depth": 2, "step_text": "This supremum is equal to the largest singular value of the matrix $A$. The singular values of a matrix are the square roots of the eigenvalues of the matrix $A^T A$.
+
+**Step 1: Compute the transpose of the matrix $A$.**
+\[ A^T = \begin{pmatrix} 2 & 0 \\ 3 & -2 \end{pmatrix} \]
+
+**Step 2: Compute the matrix product $A^T A$.**
+\[ A^T A = \begin{pmatrix} 2 & 0 \\ 3 & -2 \end{pmatrix} \begin{pmatrix} 2 & 3 \\ 0 & -2 \end{pmatrix} \]
+\[ A^T A = \begin{pmatrix} 2\cdot2 + 0\cdot0 & 2\cdot3 + 0\cdot(-2) \\ 3\cdot2 + (-2)\cdot0 & 3\cdot3 + (-2)\cdot(-2) \end{pmatrix} \]
+\[ A^T A = \begin{pmatrix} 4 & 6 \\ 6 & 9 + 4 \end{pmatrix} = \begin{pmatrix} 4 & 6 \\ 6 & ", "step_tokens": 280, "cum_tokens": 444, "mean_logprob": -0.0552, "prior": 1.0, "value_score": 0.4281, "g_cost": 0.1776, "f_score": 1.6074, "visits": 1, "q_value": 0.4281, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [9, 10]}, {"node_id": 6, "parent_id": 2, "depth": 2, "step_text": "Let $\bold{v} = \begin{pmatrix} x \\ y \end{pmatrix}$. Then:
+\[ A \bold{v} = \begin{pmatrix} 2 & 3 \\ 0 & -2 \end{pmatrix} \begin{pmatrix} x \\ y \end{pmatrix} = \begin{pmatrix} 2x + 3y \\ -2y \end{pmatrix} \]
+
+The squared norm of $A \bold{v}$ is:
+\[ \| A \bold{v} \|^2 = (2x + 3y)^2 + (-2y)^2 = (2x + 3y)^2 + 4y^2 \]
+\[ = 4x^2 + 12xy + 9y^2 + 4y^2 = 4x^2 + 12xy + 13y^2 \]
+
+", "step_tokens": 204, "cum_tokens": 368, "mean_logprob": -0.0506, "prior": 1.0, "value_score": 0.4352, "g_cost": 0.1472, "f_score": 1.5592, "visits": 1, "q_value": 0.4352, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [7, 8]}, {"node_id": 7, "parent_id": 6, "depth": 3, "step_text": "The squared norm of $\bold{v}$ is:
+\[ \|\bold{v}\|^2 = x^2 + y^2 \]
+
+We want to maximize the ratio $k = \frac{\| A \bold{v} \|}{\|\bold{v}\|}$, which is equivalent to maximizing $k^2 = \frac{4x^2 + 12xy + 13y^2}{x^2 + y^2}$.
+Let $k^2 = \lambda$. Then:
+\[ 4x^2 + 12xy + 13y^2 = \lambda (x^2 + y^2) \]
+\[ (4 - \lambda)x^2 + 12xy + (13 - \lambda)y^2 = 0 \]
+
+For a non-zero vector $(x, y)$ to exist satisfying this equation, the discriminant of the quadratic form $ax^2 + bxy + cy^2 = 0$ must be non-negative. Here, $a = 4-\lambda$, $b = 12$, and $c = 13-\lambda$.
+The condition is $b^2 - 4ac \ge 0$.
+\[ 12^2 - 4(4-\lambda)(1", "step_tokens": 280, "cum_tokens": 648, "mean_logprob": -0.1306, "prior": 1.0, "value_score": 0.3719, "g_cost": 0.2592, "f_score": 1.8295, "visits": 1, "q_value": 0.3719, "is_terminal": false, "pruned": true, "extracted_answer": "", "children_ids": []}, {"node_id": 8, "parent_id": 6, "depth": 3, "step_text": "The squared norm of $\bold{v}$ is:
+\[ \|\bold{v}\|^2 = x^2 + y^2 \]
+
+We want to find $C$ such that:
+\[ \sqrt{4x^2 + 12xy + 13y^2} \le C \sqrt{x^2 + y^2} \]
+Squaring both sides (since both are non-negative):
+\[ 4x^2 + 12xy + 13y^2 \le C^2 (x^2 + y^2) \]
+\[ 4x^2 + 12xy + 13y^2 \le C^2 x^2 + C^2 y^2 \]
+\[ (4 - C^2)x^2 + 12xy + (13 - C^2)y^2 \le 0 \]
+
+For this inequality to hold for all real numbers $x$ and $y$ (specifically for all $\bold{v} \neq \bold{0}$), the quadratic form on the left must be negative or zero everywhere. If the quadratic form is positive for some $(x,y)$, we can choose a $\bold{v}$ in that direction to violate the inequality, meaning the actual $C", "step_tokens": 280, "cum_tokens": 648, "mean_logprob": -0.171, "prior": 1.0, "value_score": 0.3449, "g_cost": 0.2592, "f_score": 1.8969, "visits": 1, "q_value": 0.3449, "is_terminal": false, "pruned": true, "extracted_answer": "", "children_ids": []}, {"node_id": 9, "parent_id": 5, "depth": 3, "step_text": "13 \end{pmatrix} \]
+
+**Step 3: Find the eigenvalues of $A^T A$.**
+Let $\lambda$ be an eigenvalue of $A^T A$. We solve the characteristic equation $\det(A^T A - \lambda I) = 0$:
+\[ \det \begin{pmatrix} 4 - \lambda & 6 \\ 6 & 13 - \lambda \end{pmatrix} = 0 \]
+\[ (4 - \lambda)(13 - \lambda) - (6)(6) = 0 \]
+\[ 52 - 4\lambda - 13\lambda + \lambda^2 - 36 = 0 \]
+\[ \lambda^2 - 17\lambda + 16 = 0 \]
+
+", "step_tokens": 180, "cum_tokens": 624, "mean_logprob": -0.0275, "prior": 1.0, "value_score": 0.4868, "g_cost": 0.2496, "f_score": 1.5326, "visits": 1, "q_value": 0.4868, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [11, 12]}, {"node_id": 10, "parent_id": 5, "depth": 3, "step_text": "13 \end{pmatrix} \]
+
+**Step 3: Find the eigenvalues of $A^T A$.**
+The eigenvalues $\lambda$ satisfy the characteristic equation $\det(A^T A - \lambda I) = 0$:
+\[ \det \begin{pmatrix} 4 - \lambda & 6 \\ 6 & 13 - \lambda \end{pmatrix} = 0 \]
+\[ (4 - \lambda)(13 - \lambda) - 36 = 0 \]
+\[ 52 - 4\lambda - 13\lambda + \lambda^2 - 36 = 0 \]
+\[ \lambda^2 - 17\lambda + 16 = 0 \]
+
+", "step_tokens": 168, "cum_tokens": 612, "mean_logprob": -0.03, "prior": 1.0, "value_score": 0.4806, "g_cost": 0.2448, "f_score": 1.5433, "visits": 1, "q_value": 0.4806, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [17, 18]}, {"node_id": 11, "parent_id": 9, "depth": 4, "step_text": "Factor the quadratic equation:
+\[ (\lambda - 1)(\lambda - 16) = 0 \]
+The eigenvalues are $\lambda_1 = 16$ and $\lambda_2 = 1$.
+
+**Step 4: Find the singular values.**
+The singular values are the square roots of the eigenvalues:
+\[ \sigma_1 = \sqrt{16} = 4 \]
+\[ \sigma_2 = \sqrt{1} = 1 \]
+
+**Step 5: Determine the operator norm $C$.**
+The operator norm is the largest singular value.
+\[ C = \max(\sigma_1, \sigma_2) = 4 \]
+
+", "step_tokens": 153, "cum_tokens": 777, "mean_logprob": -0.0797, "prior": 1.0, "value_score": 0.7345, "g_cost": 0.3108, "f_score": 0.9745, "visits": 1, "q_value": 0.7345, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [13, 14]}, {"node_id": 12, "parent_id": 9, "depth": 4, "step_text": "We factor this quadratic equation:
+\[ (\lambda - 1)(\lambda - 16) = 0 \]
+So the eigenvalues are $\lambda_1 = 1$ and $\lambda_2 = 16$.
+
+**Step 4: Find the singular values.**
+The singular values $\sigma$ are the square roots of the eigenvalues:
+\[ \sigma_1 = \sqrt{16} = 4 \]
+\[ \sigma_2 = \sqrt{1} = 1 \]
+
+The smallest positive real number $C$ is the largest of these singular values (the operator norm).
+\[ C = \max(\sigma_1, \sigma_2) = 4 \]
+
+", "step_tokens": 155, "cum_tokens": 779, "mean_logprob": -0.1449, "prior": 1.0, "value_score": 0.673, "g_cost": 0.3116, "f_score": 1.1291, "visits": 1, "q_value": 0.673, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [15, 16]}, {"node_id": 13, "parent_id": 11, "depth": 5, "step_text": "Alternatively, we can verify this by checking the vector $\bold{v} = \begin{pmatrix} 1 \\ 0 \end{pmatrix}$.
+\[ A \bold{v} = \begin{pmatrix} 2 & 3 \\ 0 & -2 \end{pmatrix} \begin{pmatrix} 1 \\ 0 \end{pmatrix} = \begin{pmatrix} 2 \\ 0 \end{pmatrix} \]
+\[ \left\| A \bold{v} \right\| = \sqrt{2^2 + 0^2} = 2 \]
+\[ \|\bold{v}\| = \sqrt{1^2 + 0^2} = 1 \]
+Ratio: $2/1 = 2$. This is less than 4.
+
+", "step_tokens": 183, "cum_tokens": 960, "mean_logprob": -0.0766, "prior": 1.0, "value_score": 0.512, "g_cost": 0.384, "f_score": 1.604, "visits": 1, "q_value": 0.512, "is_terminal": false, "pruned": true, "extracted_answer": "", "children_ids": []}, {"node_id": 14, "parent_id": 11, "depth": 5, "step_text": "The smallest positive real number $C$ satisfying the inequality is 4.
+
+\boxed{4}", "step_tokens": 21, "cum_tokens": 798, "mean_logprob": -0.2901, "prior": 1.0, "value_score": 0.7347, "g_cost": 0.3192, "f_score": 0.9824, "visits": 1, "q_value": 0.7347, "is_terminal": true, "pruned": false, "extracted_answer": "4", "children_ids": []}, {"node_id": 15, "parent_id": 12, "depth": 5, "step_text": "Alternatively, this can be found by maximizing the Rayleigh quotient $\frac{x^T A^T A x}{x^T x}$ for a non-zero vector $x$. The maximum value is the largest eigenvalue of $A^T A$, which is 16. Thus, $C^2 = 16 \implies C = 4$.
+
+Let's double check with a specific vector.
+Consider $x = (2, 0)^T$.
+$Ax = (4, 0)^T$. $\|Ax\| = 4$. $\|x\| = 2$. Ratio = 2.
+Consider $x = (3, 0)^T$.
+$Ax = (6, 0)^T$. $\|Ax\| = 6$. $\|x\| = 3$. Ratio = 2.
+Consider $x = (1, 0)^T$.
+$Ax = (2, 0)^T$. $\|Ax\| = 2$. $\|x\| = 1$. Ratio = 2.
+Wait, the eigenvalues of $A^T A$ correspond to the maximum and minimum stretching factors in all directions.
+Let's re-evaluate the eigenvalues calculation.
+$A = \begin{pmatrix} 2 & 3", "step_tokens": 280, "cum_tokens": 1059, "mean_logprob": -0.2416, "prior": 1.0, "value_score": 0.3027, "g_cost": 0.4236, "f_score": 2.1669, "visits": 1, "q_value": 0.3027, "is_terminal": false, "pruned": true, "extracted_answer": "", "children_ids": []}, {"node_id": 16, "parent_id": 12, "depth": 5, "step_text": "**Verification:**
+The inequality $\left\| \begin{pmatrix} 2 & 3 \\ 0 & -2 \end{pmatrix} \bold{v} \right\| \le 4 \|\bold{v}\|$ holds because the maximum stretch factor of the transformation is the largest singular value, which is 4.
+For instance, if $\bold{v} = \begin{pmatrix} 0 \\ 1 \end{pmatrix}$, then $\|\bold{v}\| = 1$.
+$A\bold{v} = \begin{pmatrix} 2 & 3 \\ 0 & -2 \end{pmatrix} \begin{pmatrix} 0 \\ 1 \end{pmatrix} = \begin{pmatrix} 3 \\ -2 \end{pmatrix}$.
+$\left\| \begin{pmatrix} 3 \\ -2 \end{pmatrix} \right\| = \sqrt{3^2 + (-2)^2} = \sqrt{9+4} = \sqrt{13} \approx 3.605$.
+Wait, let's re-evaluate the eigenvector corresponding to $\lambda=16$.
+For $\lambda=16$, $(A^T A - ", "step_tokens": 280, "cum_tokens": 1059, "mean_logprob": -0.1463, "prior": 1.0, "value_score": 0.361, "g_cost": 0.4236, "f_score": 2.0211, "visits": 1, "q_value": 0.361, "is_terminal": false, "pruned": true, "extracted_answer": "", "children_ids": []}, {"node_id": 17, "parent_id": 10, "depth": 4, "step_text": "Solving the quadratic equation using the quadratic formula $\lambda = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}$:
+\[ \lambda = \frac{17 \pm \sqrt{(-17)^2 - 4(1)(16)}}{2} \]
+\[ \lambda = \frac{17 \pm \sqrt{289 - 64}}{2} \]
+\[ \lambda = \frac{17 \pm \sqrt{225}}{2} \]
+\[ \lambda = \frac{17 \pm 15}{2} \]
+
+The two eigenvalues are:
+\[ \lambda_1 = \frac{17 + 15}{2} = \frac{32}{2} = 16 \]
+\[ \lambda_2 = \frac{17 - 15}{2} = \frac{2}{2} = 1 \]
+
+", "step_tokens": 214, "cum_tokens": 826, "mean_logprob": -0.0241, "prior": 1.0, "value_score": 0.4917, "g_cost": 0.3304, "f_score": 1.6012, "visits": 1, "q_value": 0.4917, "is_terminal": false, "pruned": true, "extracted_answer": "", "children_ids": []}, {"node_id": 18, "parent_id": 10, "depth": 4, "step_text": "Solving this quadratic equation using the quadratic formula:
+\[ \lambda = \frac{17 \pm \sqrt{17^2 - 4(1)(16)}}{2} \]
+\[ \lambda = \frac{17 \pm \sqrt{289 - 64}}{2} \]
+\[ \lambda = \frac{17 \pm \sqrt{225}}{2} \]
+\[ \lambda = \frac{17 \pm 15}{2} \]
+
+The two eigenvalues are:
+\[ \lambda_1 = \frac{17 + 15}{2} = \frac{32}{2} = 16 \]
+\[ \lambda_2 = \frac{17 - 15}{2} = \frac{2}{2} = 1 \]
+
+", "step_tokens": 189, "cum_tokens": 801, "mean_logprob": -0.0256, "prior": 1.0, "value_score": 0.4905, "g_cost": 0.3204, "f_score": 1.5942, "visits": 1, "q_value": 0.4905, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [19, 20]}, {"node_id": 19, "parent_id": 18, "depth": 5, "step_text": "**Step 4: Determine the singular values and the operator norm.**
+The singular values are the square roots of the eigenvalues:
+\[ \sigma_1 = \sqrt{16} = 4 \]
+\[ \sigma_2 = \sqrt{1} = 1 \]
+
+The largest singular value, which corresponds to the operator norm $C$, is the maximum of these values:
+\[ C = \max(4, 1) = 4 \]
+
+Alternatively, since the matrix is upper triangular, we can check the norm of a vector $\bold{v} = \begin{pmatrix} x \\ y \end{pmatrix}$.
+\[ A \bold{v} = \begin{pmatrix} 2x + 3y \\ 0x - 2y \end{pmatrix} = \begin{pmatrix} 2x + 3y \\ -2y \end{pmatrix} \]
+The squared norm is:
+\[ \| A \bold{v} \|^2 = (2x + 3y)^2 + (-2y)^2 = 4x^2 + 12xy + 9y^2 + 4y^2 = 4x^2 + 12xy + 13y^2 \]", "step_tokens": 280, "cum_tokens": 1081, "mean_logprob": -0.148, "prior": 1.0, "value_score": 0.3699, "g_cost": 0.4324, "f_score": 2.0076, "visits": 1, "q_value": 0.3699, "is_terminal": false, "pruned": true, "extracted_answer": "", "children_ids": []}, {"node_id": 20, "parent_id": 18, "depth": 5, "step_text": "**Step 4: Find the singular values.**
+The singular values are the square roots of the eigenvalues:
+\[ \sigma_1 = \sqrt{16} = 4 \]
+\[ \sigma_2 = \sqrt{1} = 1 \]
+
+**Step 5: Determine the largest singular value.**
+The largest singular value is $\sigma_{\max} = 4$.
+
+Therefore, the smallest $C$ such that the inequality holds for all vectors $\bold{v}$ is 4.
+
+\boxed{4}", "step_tokens": 117, "cum_tokens": 918, "mean_logprob": -0.1827, "prior": 1.0, "value_score": 0.7712, "g_cost": 0.3672, "f_score": 0.9392, "visits": 1, "q_value": 0.7712, "is_terminal": true, "pruned": false, "extracted_answer": "4", "children_ids": []}]}, {"id": "test/algebra/853.json (L5 Algebra · Beats 9B!)", "raw_id": "test/algebra/853.json", "level": 5, "subject": "Algebra", "algorithm": "Hybrid Macro-A* (0.5·PRM + 0.5·LogProb)", "problem": "The smallest distance between the origin and a point on the graph of $y=\frac{1}{\sqrt{2}}\left(x^2-3\right)$ can be expressed as $\sqrt{a}/b$, where $a$ and $b$ are positive integers such that $a$ is not divisible by the square of any integer greater than one.  Find $a+b$.", "gold_answer": "12", "extracted_answer": "12", "is_correct": true, "beat_9b": true, "s1_prm_score": 0.7982, "s1_logprob_score": 0.8429, "s1_truncated": true, "s1_has_boxed": false, "comparison_label": "System-1 Fast Pass (Qwen3.5-2B Non-Thinking 1K Greedy)", "comparison_badge": "TRUNCATED FAILURE", "total_completion_tokens": 4143, "wall_time_s": 11.908, "selected_node_id": 15, "native_thinking_trace": "[System-1 Fast Pass Failed (Truncated=True, HasBoxed=False, 0.8B PRM=0.7982, 2B LogProb=0.8429, 9B Ref Correct=False) -> Escalated to System-2 Hybrid Macro-A*!]
+
+To find the smallest distance between the origin $(0,0)$ and a point on the graph of the function $y = \frac{1}{\sqrt{2}}(x^2 - 3)$, we proceed as follows:
+
+1.  **Set up the distance formula:**
+    Let $P(x, y)$ be a point on the graph. The distance $d$ from the origin to $P$ is given by:
+    $$d = \sqrt{x^2 + y^2}$$
+    Since $y = \frac{1}{\sqrt{2}}(x^2 - 3)$, substitute this into the distance equation:
+    $$d = \sqrt{x^2 + \left[\frac{1}{\sqrt{2}}(x^2 - 3)\right]^2}$$
+
+2.  **Simplify the expression inside the square root:**
+    Let $f(x) = x^2 + \frac{1}{2}(x^2 - 3)^2$. We want to minimize $d = \sqrt{f(x)}$, which is equivalent to minimizing $f(x)$.
+    $$f(x) = x^2 + \frac{1}{2}(x^4 - 6x^2 + 9)$$
+    $$f(x) = x^2 + \frac{1}{2}x^4 - 3x^2 + \frac{9}{2}$$
+    $$f(x) = \frac{1}{2}x^4 - 2x^2 + \frac{9}{2}$$
+
+3.  **Find the minimum of the function $f(x)$:**
+    To find the minimum, take the derivative with respect to $x$ and set it to zero:
+    $$f'(x) = \frac{d}{dx}\left(\frac{1}{2}x^4 - 2x^2 + \frac{9}{2}\right) = 2x^3 - 4x$$
+    Set $f'(x) = 0$:
+    $$2x(x^2 - 2) = 0$$
+    The critical points are $x = 0$ and $x^2 = 2 \implies x = \pm\sqrt{2}$.
+
+4.  **Evaluate $f(x)$ at the critical points:**
+    -   At $x = 0$:
+        $$f(0) = \frac{1}{2}(0)^4 - 2(0)^2 + \frac{9}{2} = \frac{9}{2}$$
+    -   At $x = \sqrt{2}$:
+        $$f(\sqrt{2}) = \frac{1}{2}(\sqrt{2})^4 - 2(\sqrt{2})^2 + \frac{9}{2}$$
+        $$f(\sqrt{2}) = \frac{1}{2}(4) - 2(2) + \frac{9}{2} = 2 - 4 + \frac{9}{2} = -2 + 4.5 = 2.5 = \frac{5}{2}$$
+    -   At $x = -\sqrt{2}$:
+        $$f(-\sqrt{2}) = f(\sqrt{2}) = \frac{5}{2}$$
+
+    Comparing the values, the minimum value of $f(x)$ is $\frac{5}{2}$.
+
+5.  **Calculate the minimum distance:**
+    The minimum distance $d_{min}$ is $\sqrt{f_{min}}$:
+    $$d_{min} = \sqrt{\frac{5}{2}}$$
+
+6.  **Express in the required form $\sqrt{a}/b$:**
+    We need to write $\sqrt{\frac{5}{2}}$ as $\frac{\sqrt{a}}{b}$ where $a$ is square-free and $b$ is an integer.
+    $$\sqrt{\frac{5}{2}} = \frac{\sqrt{5}}{\sqrt{2}} = \frac{\sqrt{5} \cdot \sqrt{2}}{\sqrt{2} \cdot \sqrt{2}} = \frac{\sqrt{10}}{2}$$
+    Here, $a = 10$ and $b = 2$.
+    Check the conditions:
+    -   $a = 10$ is a posi", "nodes": [{"node_id": 0, "parent_id": null, "depth": 0, "step_text": "<ROOT>", "step_tokens": 0, "cum_tokens": 0, "mean_logprob": 0.0, "prior": 1.0, "value_score": 0.5, "g_cost": 0.0, "f_score": 1.25, "visits": 0, "q_value": 0.5, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [1, 2]}, {"node_id": 1, "parent_id": 0, "depth": 1, "step_text": "To find the smallest distance between the origin and a point on the graph of the function $y=\frac{1}{\sqrt{2}}\left(x^2-3\right)$, we proceed with the following steps:
+
+### Step 1: Determine the equation of the line segment connecting the origin to the point on the graph
+The graph of the function is a parabola opening upwards. We are looking for the point $(x, y)$ on this graph that minimizes the distance to the origin $(0, 0)$.
+The straight line segment connecting the origin to any point on the curve lies entirely within the region bounded by the parabola and the origin. Therefore, the minimum distance from the origin to the parabola must occur along the line segment connecting the origin to the point where the tangent line at that point is parallel to the radius vector (or equivalently, where the line connecting the origin to the point is perpendicular to the tangent of the parabola).
+
+", "step_tokens": 201, "cum_tokens": 201, "mean_logprob": -0.4111, "prior": 1.0, "value_score": 0.2253, "g_cost": 0.0804, "f_score": 2.0171, "visits": 1, "q_value": 0.2253, "is_terminal": false, "pruned": true, "extracted_answer": "", "children_ids": []}, {"node_id": 2, "parent_id": 0, "depth": 1, "step_text": "To find the smallest distance between the origin $(0,0)$ and a point on the graph of the function $y = \frac{1}{\sqrt{2}}(x^2 - 3)$, we proceed as follows:
+
+1.  **Define the distance function:**
+    Let $P(x, y)$ be a point on the graph. The distance $d$ from the origin to $P(x,y)$ is given by the distance formula:
+    $$d = \sqrt{(x-0)^2 + (y-0)^2} = \sqrt{x^2 + y^2}$$
+    To minimize $d$, we need to minimize $d^2$:
+    $$f(x) = x^2 + y^2$$
+    Substitute $y = \frac{1}{\sqrt{2}}(x^2 - 3)$ into the equation for $f(x)$:
+    $$f(x) = x^2 + \left[ \frac{1}{\sqrt{2}}(x^2 - 3) \right]^2$$
+    $$f(x) = x^2 + \frac{1}{2}(x^2 - 3)^2$$
+
+", "step_tokens": 258, "cum_tokens": 258, "mean_logprob": -0.1011, "prior": 1.0, "value_score": 0.4082, "g_cost": 0.1032, "f_score": 1.5827, "visits": 1, "q_value": 0.4082, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [3, 4]}, {"node_id": 3, "parent_id": 2, "depth": 2, "step_text": "2.  **Expand and simplify the function:**
+    $$f(x) = x^2 + \frac{1}{2}(x^4 - 6x^2 + 9)$$
+    $$f(x) = x^2 + \frac{1}{2}x^4 - 3x^2 + \frac{9}{2}$$
+    $$f(x) = \frac{1}{2}x^4 - 2x^2 + \frac{9}{2}$$
+
+3.  **Find the critical points:**
+    To find the minimum distance, we take the derivative of $f(x)$ with respect to $x$ and set it to zero:
+    $$f'(x) = \frac{d}{dx}\left( \frac{1}{2}x^4 - 2x^2 + \frac{9}{2} \right) = 2x^3 - 4x$$
+    Set $f'(x) = 0$:
+    $$2x(x^2 - 2) = 0$$
+    The solutions are:
+    $$x = 0 \quad \text{or} \quad x^2 - 2 = 0 \implies x = \pm\sqrt{2}$$
+
+", "step_tokens": 277, "cum_tokens": 535, "mean_logprob": -0.0445, "prior": 1.0, "value_score": 0.5068, "g_cost": 0.214, "f_score": 1.447, "visits": 1, "q_value": 0.5068, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [5, 6]}, {"node_id": 4, "parent_id": 2, "depth": 2, "step_text": "2.  **Expand and simplify the function:**
+    $$f(x) = x^2 + \frac{1}{2}(x^4 - 6x^2 + 9)$$
+    $$f(x) = x^2 + \frac{1}{2}x^4 - 3x^2 + \frac{9}{2}$$
+    $$f(x) = \frac{1}{2}x^4 - 2x^2 + \frac{9}{2}$$
+
+3.  **Find the critical points:**
+    To find the minimum distance, we take the derivative of $f(x)$ with respect to $x$ and set it to zero:
+    $$f'(x) = \frac{d}{dx}\left( \frac{1}{2}x^4 - 2x^2 + \frac{9}{2} \right)$$
+    $$f'(x) = 2x^3 - 4x$$
+    Set $f'(x) = 0$:
+    $$2x^3 - 4x = 0$$
+    $$2x(x^2 - 2) = 0$$
+    The possible values for $x$ are:
+    $$x = 0, \quad x = \sqrt", "step_tokens": 280, "cum_tokens": 538, "mean_logprob": -0.0431, "prior": 1.0, "value_score": 0.4384, "g_cost": 0.2152, "f_score": 1.6192, "visits": 1, "q_value": 0.4384, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [7, 8]}, {"node_id": 5, "parent_id": 3, "depth": 3, "step_text": "4.  **Evaluate $f(x)$ at the critical points:**
+    We calculate the value of $f(x)$ for each critical point to find the minimum.
+    
+    *   **Case 1:** $x = 0$
+        $$f(0) = \frac{1}{2}(0)^4 - 2(0)^2 + \frac{9}{2} = \frac{9}{2} = 4.5$$
+        This corresponds to the point $(0, -\frac{3}{\sqrt{2}})$. Since $y = \frac{1}{\sqrt{2}}(0-3) = -\frac{3}{\sqrt{2}} \approx -2.12$, this is a valid point on the graph.
+    
+    *   **Case 2:** $x = \sqrt{2}$
+        $$f(\sqrt{2}) = \frac{1}{2}(\sqrt{2})^4 - 2(\sqrt{2})^2 + \frac{9}{2}$$
+        $$f(\sqrt{2}) = \frac{1}{2}(4) - 2(2) + \frac{9}{2}$$
+        $$f(\sqrt{2}) = 2 - 4 + ", "step_tokens": 280, "cum_tokens": 815, "mean_logprob": -0.1086, "prior": 1.0, "value_score": 0.3876, "g_cost": 0.326, "f_score": 1.857, "visits": 1, "q_value": 0.3876, "is_terminal": false, "pruned": true, "extracted_answer": "", "children_ids": []}, {"node_id": 6, "parent_id": 3, "depth": 3, "step_text": "4.  **Evaluate the function at critical points:**
+    We calculate $f(x)$ for each critical point to find the minimum value of $f(x)$, and subsequently the minimum distance $d$.
+
+    *   **Case 1: $x = 0$**
+        $$f(0) = \frac{1}{2}(0)^4 - 2(0)^2 + \frac{9}{2} = \frac{9}{2}$$
+        $$d_1 = \sqrt{\frac{9}{2}} = \frac{3}{\sqrt{2}} = \frac{3\sqrt{2}}{2}$$
+
+    *   **Case 2: $x = \sqrt{2}$**
+        $$f(\sqrt{2}) = \frac{1}{2}(\sqrt{2})^4 - 2(\sqrt{2})^2 + \frac{9}{2}$$
+        $$f(\sqrt{2}) = \frac{1}{2}(4) - 2(2) + \frac{9}{2} = 2 - 4 + \frac{9}{2} = -2 + 4.5 = \frac{9}{2}$$
+        $$d_2 = \sqrt{\frac{9}{", "step_tokens": 280, "cum_tokens": 815, "mean_logprob": -0.081, "prior": 1.0, "value_score": 0.4083, "g_cost": 0.326, "f_score": 1.8053, "visits": 1, "q_value": 0.4083, "is_terminal": false, "pruned": true, "extracted_answer": "", "children_ids": []}, {"node_id": 7, "parent_id": 4, "depth": 3, "step_text": "{2}, \quad x = -\sqrt{2}$$
+
+4.  **Evaluate $f(x)$ at the critical points:**
+    - If $x = 0$:
+      $$f(0) = \frac{1}{2}(0)^4 - 2(0)^2 + \frac{9}{2} = \frac{9}{2}$$
+    - If $x = \sqrt{2}$:
+      $$f(\sqrt{2}) = \frac{1}{2}(\sqrt{2})^4 - 2(\sqrt{2})^2 + \frac{9}{2} = \frac{1}{2}(4) - 2(2) + \frac{9}{2} = 2 - 4 + 4.5 = 2.5 = \frac{5}{2}$$
+      *(Alternatively: $f(\sqrt{2}) = 2 - 4 + 4.5 = 2.5$)*
+    - If $x = -\sqrt{2}$:
+      Due to the symmetry of the function $f(x)$ (it depends on $x^2$), $f(-\sqrt{2}) = f(\sqrt{2}) = 2.5$.
+
+", "step_tokens": 274, "cum_tokens": 812, "mean_logprob": -0.1098, "prior": 1.0, "value_score": 0.4396, "g_cost": 0.3248, "f_score": 1.7258, "visits": 1, "q_value": 0.4396, "is_terminal": false, "pruned": true, "extracted_answer": "", "children_ids": []}, {"node_id": 8, "parent_id": 4, "depth": 3, "step_text": "{2}, \quad x = -\sqrt{2}$$
+
+4.  **Evaluate $f(x)$ at the critical points:**
+    We calculate $f(x)$ for each critical point to find the minimum value of the squared distance.
+    
+    *   For $x = 0$:
+        $$f(0) = \frac{1}{2}(0)^4 - 2(0)^2 + \frac{9}{2} = \frac{9}{2}$$
+        The distance is $\sqrt{\frac{9}{2}} = \frac{3}{\sqrt{2}} = \frac{3\sqrt{2}}{2}$.
+
+", "step_tokens": 145, "cum_tokens": 683, "mean_logprob": -0.1013, "prior": 1.0, "value_score": 0.5039, "g_cost": 0.2732, "f_score": 1.5135, "visits": 1, "q_value": 0.5039, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [9, 10]}, {"node_id": 9, "parent_id": 8, "depth": 4, "step_text": "    *   For $x = \sqrt{2}$:
+        $$f(\sqrt{2}) = \frac{1}{2}(\sqrt{2})^4 - 2(\sqrt{2})^2 + \frac{9}{2}$$
+        $$f(\sqrt{2}) = \frac{1}{2}(4) - 2(2) + \frac{9}{2}$$
+        $$f(\sqrt{2}) = 2 - 4 + \frac{9}{2} = -2 + 4.5 = 2.5 = \frac{5}{2}$$
+        The distance is $\sqrt{\frac{5}{2}} = \frac{\sqrt{5}}{\sqrt{2}} = \frac{\sqrt{10}}{2}$.
+
+    *   For $x = -\sqrt{2}$:
+        Due to the symmetry of the function $f(x)$ (since $x^4$ and $x^2$ are even functions), $f(-\sqrt{2}) = f(\sqrt{2}) = \frac{5}{2}$.
+
+", "step_tokens": 245, "cum_tokens": 928, "mean_logprob": -0.0382, "prior": 1.0, "value_score": 0.4896, "g_cost": 0.3712, "f_score": 1.6472, "visits": 1, "q_value": 0.4896, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [13, 14]}, {"node_id": 10, "parent_id": 8, "depth": 4, "step_text": "    *   For $x = \sqrt{2}$:
+        $$f(\sqrt{2}) = \frac{1}{2}(\sqrt{2})^4 - 2(\sqrt{2})^2 + \frac{9}{2}$$
+        $$f(\sqrt{2}) = \frac{1}{2}(4) - 2(2) + \frac{9}{2}$$
+        $$f(\sqrt{2}) = 2 - 4 + \frac{9}{2} = -2 + 4.5 = 2.5 = \frac{5}{2}$$
+        The distance is $\sqrt{\frac{5}{2}} = \frac{\sqrt{5}}{\sqrt{2}} = \frac{\sqrt{10}}{2}$.
+
+    *   For $x = -\sqrt{2}$:
+        Due to the even powers of $x$ in $f(x)$, $f(-\sqrt{2}) = f(\sqrt{2}) = \frac{5}{2}$.
+
+", "step_tokens": 232, "cum_tokens": 915, "mean_logprob": -0.0387, "prior": 1.0, "value_score": 0.4919, "g_cost": 0.366, "f_score": 1.6362, "visits": 1, "q_value": 0.4919, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [11, 12]}, {"node_id": 11, "parent_id": 10, "depth": 5, "step_text": "5.  **Compare the distances:**
+    We have two possible squared distances: $\frac{9}{2}$ and $\frac{5}{2}$.
+    Clearly, $\frac{5}{2} < \frac{9}{2}$.
+    Therefore, the minimum value of $f(x)$ is $\frac{5}{2}$.
+    The smallest distance is:
+    $$d = \sqrt{\frac{5}{2}} = \frac{\sqrt{5}}{\sqrt{2}} = \frac{\sqrt{5} \cdot \sqrt{2}}{\sqrt{2} \cdot \sqrt{2}} = \frac{\sqrt{10}}{2}$$
+
+", "step_tokens": 149, "cum_tokens": 1064, "mean_logprob": -0.1148, "prior": 1.0, "value_score": 0.494, "g_cost": 0.4256, "f_score": 1.6906, "visits": 1, "q_value": 0.494, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [17, 18]}, {"node_id": 12, "parent_id": 10, "depth": 5, "step_text": "5.  **Compare the values to find the minimum:**
+    The values of $f(x)$ (squared distances) are $\frac{9}{2} = 4.5$ and $\frac{5}{2} = 2.5$.
+    Since $2.5 < 4.5$, the minimum value of $f(x)$ is $\frac{5}{2}$.
+    Therefore, the minimum distance $d_{min}$ is:
+    $$d_{min} = \sqrt{\frac{5}{2}}$$
+
+6.  **Format the answer:**
+    The problem states the distance can be expressed as $\sqrt{a}/b$, where $a$ is square-free.
+    $$d_{min} = \frac{\sqrt{5}}{\sqrt{2}} = \frac{\sqrt{5} \cdot \sqrt{2}}{\sqrt{2} \cdot \sqrt{2}} = \frac{\sqrt{10}}{2}$$
+    Here, $a = 10$ and $b = 2$.
+    Check the condition on $a$: Is 10 divisible by the square of any integer greater than 1?
+    The square of an integer greater than 1 is $4, 9, 16, \dots$.
+", "step_tokens": 280, "cum_tokens": 1195, "mean_logprob": -0.1441, "prior": 1.0, "value_score": 0.4632, "g_cost": 0.478, "f_score": 1.82, "visits": 1, "q_value": 0.4632, "is_terminal": false, "pruned": true, "extracted_answer": "", "children_ids": []}, {"node_id": 13, "parent_id": 9, "depth": 5, "step_text": "5.  **Determine the minimum distance:**
+    Comparing the values of the squared distances:
+    $$f(0) = \frac{9}{2} = 4.5$$
+    $$f(\pm\sqrt{2}) = \frac{5}{2} = 2.5$$
+    Since $2.5 < 4.5$, the minimum value of $f(x)$ is $\frac{5}{2}$.
+    Therefore, the minimum distance $d$ is:
+    $$d = \sqrt{\frac{5}{2}} = \frac{\sqrt{5}}{\sqrt{2}} = \frac{\sqrt{10}}{2}$$
+
+", "step_tokens": 150, "cum_tokens": 1078, "mean_logprob": -0.0804, "prior": 1.0, "value_score": 0.5553, "g_cost": 0.4312, "f_score": 1.543, "visits": 1, "q_value": 0.5553, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [15, 16]}, {"node_id": 14, "parent_id": 9, "depth": 5, "step_text": "5.  **Determine the minimum:**
+    Comparing the values of the squared distance:
+    $$f(0) = \frac{9}{2} = 4.5$$
+    $$f(\pm\sqrt{2}) = \frac{5}{2} = 2.5$$
+    The minimum value of $f(x)$ is $\frac{5}{2}$.
+    
+    The minimum distance $d_{min}$ is the square root of this minimum value:
+    $$d_{min} = \sqrt{\frac{5}{2}}$$
+    Rationalize the denominator:
+    $$d_{min} = \frac{\sqrt{5}}{\sqrt{2}} = \frac{\sqrt{5} \cdot \sqrt{2}}{\sqrt{2} \cdot \sqrt{2}} = \frac{\sqrt{10}}{2}$$
+
+", "step_tokens": 191, "cum_tokens": 1119, "mean_logprob": -0.1215, "prior": 1.0, "value_score": 0.4691, "g_cost": 0.4476, "f_score": 1.7748, "visits": 1, "q_value": 0.4691, "is_terminal": false, "pruned": true, "extracted_answer": "", "children_ids": []}, {"node_id": 15, "parent_id": 13, "depth": 6, "step_text": "6.  **Match the form $\frac{\sqrt{a}}{b}$:**
+    The problem states the distance can be expressed as $\frac{\sqrt{a}}{b}$ where $a$ and $b$ are positive integers and $a$ is not divisible by the square of any integer greater than one (i.e., $a$ is square-free).
+    Our result is $\frac{\sqrt{10}}{2}$.
+    Here, $a = 10$ and $b = 2$.
+    Check if $a=10$ is square-free: The prime factorization of $10$ is $2 \times 5$. It has no square factors greater than $1$. So, $a=10$ satisfies the condition.
+    $b=2$ is an integer.
+
+7.  **Calculate $a+b$:**
+    $$a = 10$$
+    $$b = 2$$
+    $$a + b = 10 + 2 = 12$$
+
+\boxed{12}", "step_tokens": 229, "cum_tokens": 1307, "mean_logprob": -0.0944, "prior": 1.0, "value_score": 0.8925, "g_cost": 0.5228, "f_score": 0.7916, "visits": 1, "q_value": 0.8925, "is_terminal": true, "pruned": false, "extracted_answer": "12", "children_ids": []}, {"node_id": 16, "parent_id": 13, "depth": 6, "step_text": "6.  **Format the answer:**
+    The problem states the distance can be expressed as $\frac{\sqrt{a}}{b}$, where $a$ and $b$ are positive integers and $a$ is square-free (not divisible by the square of any integer greater than one).
+    Our result is $\frac{\sqrt{10}}{2}$.
+    Here, $a = 10$ and $b = 2$.
+    Check if $a$ is square-free: $10 = 2 \times 5$, which has no square factors greater than 1. This condition is satisfied.
+    
+    We need to find $a + b$:
+    $$a + b = 10 + 2 = 12$$
+
+\boxed{12}", "step_tokens": 170, "cum_tokens": 1248, "mean_logprob": -0.0875, "prior": 1.0, "value_score": 0.8923, "g_cost": 0.4992, "f_score": 0.7685, "visits": 1, "q_value": 0.8923, "is_terminal": true, "pruned": false, "extracted_answer": "12", "children_ids": []}, {"node_id": 17, "parent_id": 11, "depth": 6, "step_text": "6.  **Format the answer:**
+    The problem states the distance can be expressed as $\frac{\sqrt{a}}{b}$ where:
+    *   $a$ and $b$ are positive integers.
+    *   $a$ is not divisible by the square of any integer greater than one (i.e., $a$ is square-free).
+
+    Our result is $\frac{\sqrt{10}}{2}$.
+    Here, $a = 10$ and $b = 2$.
+    Check if $a$ is square-free: $10 = 2 \times 5$. It has no square factors other than 1. This condition is satisfied.
+    $a$ and $b$ are positive integers. This condition is satisfied.
+    $a > 0$ and $b > 0$. This condition is satisfied.
+
+    We need to find $a + b$:
+    $$a + b = 10 + 2 = 12$$
+
+\boxed{12}", "step_tokens": 222, "cum_tokens": 1286, "mean_logprob": -0.1353, "prior": 1.0, "value_score": 0.8725, "g_cost": 0.5144, "f_score": 0.8331, "visits": 1, "q_value": 0.8725, "is_terminal": true, "pruned": false, "extracted_answer": "12", "children_ids": []}, {"node_id": 18, "parent_id": 11, "depth": 6, "step_text": "6.  **Format the answer:**
+    The problem states the distance can be expressed as $\frac{\sqrt{a}}{b}$, where $a$ and $b$ are positive integers such that $a$ is not divisible by the square of any integer greater than one.
+    Our result is $\frac{\sqrt{10}}{2}$.
+    Here, $a = 10$ and $b = 2$.
+    Check the condition on $a$: Is 10 divisible by the square of any integer greater than one?
+    The squares of integers greater than one are $4, 9, 16, \dots$.
+    $10$ is not divisible by $4$ or $9$.
+    Thus, $a = 10$ satisfies the condition.
+    We also need to ensure $a$ is not divisible by a square of a prime $p$ such that $p^2$ divides $a$ but $p > 1$? No, the condition is \"$a$ is not divisible by the square of any integer greater than one\". This means if $k^2 | a$, then $k$ cannot be an integer $> 1$.
+    Since $10 = 2 \times 5$, its square-free part is itself. It", "step_tokens": 280, "cum_tokens": 1344, "mean_logprob": -0.2231, "prior": 1.0, "value_score": 0.3137, "g_cost": 0.5376, "f_score": 2.2534, "visits": 1, "q_value": 0.3137, "is_terminal": false, "pruned": true, "extracted_answer": "", "children_ids": []}]}, {"id": "test/algebra/686.json (L5 Algebra · Beats 9B!)", "raw_id": "test/algebra/686.json", "level": 5, "subject": "Algebra", "algorithm": "Hybrid Macro-A* (0.5·PRM + 0.5·LogProb)", "problem": "Consider the geometric series $4+\frac{12}{a}+\frac{36}{a^2}+\cdots$. If the sum is a perfect square, what is the smallest possible value of $a$ where $a$ is a positive integer?", "gold_answer": "4", "extracted_answer": "4", "is_correct": true, "beat_9b": true, "s1_prm_score": 0.5927, "s1_logprob_score": 0.7732, "s1_truncated": true, "s1_has_boxed": false, "comparison_label": "System-1 Fast Pass (Qwen3.5-2B Non-Thinking 1K Greedy)", "comparison_badge": "TRUNCATED FAILURE", "total_completion_tokens": 4076, "wall_time_s": 13.182, "selected_node_id": 15, "native_thinking_trace": "[System-1 Fast Pass Failed (Truncated=True, HasBoxed=False, 0.8B PRM=0.5927, 2B LogProb=0.7732, 9B Ref Correct=False) -> Escalated to System-2 Hybrid Macro-A*!]
+
+To find the smallest possible value of the positive integer $a$ such that the sum of the geometric series $4+\frac{12}{a}+\frac{36}{a^2}+\cdots$ is a perfect square, we proceed with the following steps:
+
+### Step 1: Identify the first term and common ratio
+The given geometric series is:
+$$ S = 4 + \frac{12}{a} + \frac{36}{a^2} + \cdots $$
+Comparing this to the standard form $a_1 + a_1 r + a_1 r^2 + \cdots$:
+- The first term $a_1 = 4$.
+- The second term is $\frac{12}{a}$.
+- The common ratio $r$ is found by dividing the second term by the first term:
+  $$ r = \frac{\frac{12}{a}}{4} = \frac{12}{4a} = \frac{3}{a} $$
+
+### Step 2: Determine the sum formula
+The sum $S$ of an infinite geometric series is given by the formula $S = \frac{a_1}{1-r}$, provided that $|r| < 1$.
+Substituting the values we found:
+$$ S = \frac{4}{1 - \frac{3}{a}} $$
+
+### Step 3: Simplify the expression for the sum
+To simplify the fraction, multiply the numerator and the denominator by $a$:
+$$ S = \frac{4a}{a - 3} $$
+
+### Step 4: Apply the condition that the sum is a perfect square
+We are given that $S$ is a perfect square. Let $S = k^2$ for some non-negative integer $k$.
+$$ \frac{4a}{a - 3} = k^2 $$
+Since $a$ is a positive integer, let's analyze the sign of the denominator $a-3$.
+- If $a < 3$, then $a-3$ is negative. Since $a \ge 1$, the numerator $4a$ is positive. Thus, $S$ would be negative, which cannot be a perfect square (in the set of real numbers, squares are non-negative). So, we must have $a \ge 3$.
+- If $a = 3$, the denominator is 0, so the sum is undefined. Thus, $a \neq 3$.
+- Therefore, $a > 3$, which implies $a - 3 > 0$. The expression is well-defined and positive.
+
+Now, we can rewrite the equation:
+$$ \frac{4a}{a - 3} = k^2 $$
+Multiply both sides by $(a-3)$:
+$$ 4a = k^2(a - 3) $$
+$$ 4a = k^2 a - 3k^2 $$
+Rearrange the terms to group $a$:
+$$ 3k^2 = k^2 a - 4a $$
+$$ 3k^2 = a(k^2 - 4) $$
+Solving for $a$:
+$$ a = \frac{3k^2}{k^2 - 4} $$
+
+### Step 5: Find integer solutions for $k$
+Since $a$ must be a positive integer, $\frac{3k^2}{k^2 - 4}$ must be an integer.
+Let's analyze the expression for $a$:
+$$ a = \frac{3k^2 - 12 + 12}{k^2 - 4} = \frac{3(k^2 - 4) + 12}{k^2 - 4} = 3 + \frac{12}{k^2 ", "nodes": [{"node_id": 0, "parent_id": null, "depth": 0, "step_text": "<ROOT>", "step_tokens": 0, "cum_tokens": 0, "mean_logprob": 0.0, "prior": 1.0, "value_score": 0.5, "g_cost": 0.0, "f_score": 1.25, "visits": 0, "q_value": 0.5, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [1, 2]}, {"node_id": 1, "parent_id": 0, "depth": 1, "step_text": "To find the smallest possible positive integer value of $a$ for which the geometric series $4+\frac{12}{a}+\frac{36}{a^2}+\cdots$ has a sum that is a perfect square, we proceed as follows:
+
+### Step 1: Determine the common ratio and sum formula
+The given series is:
+$$S = 4 + \frac{12}{a} + \frac{36}{a^2} + \cdots$$
+This is a geometric series with first term $A = 4$ and common ratio $r = \frac{1}{a}$.
+For the sum of an infinite geometric series to converge, the absolute value of the common ratio must be less than 1 ($|r| < 1$). Since $a$ is a positive integer, $0 < r < 1$ holds.
+The sum $S$ is given by the formula:
+$$S = \frac{A}{1 - r} = \frac{4}{1 - \frac{1}{a}}$$
+
+", "step_tokens": 229, "cum_tokens": 229, "mean_logprob": -0.1397, "prior": 1.0, "value_score": 0.3694, "g_cost": 0.0916, "f_score": 1.6681, "visits": 1, "q_value": 0.3694, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [5, 6]}, {"node_id": 2, "parent_id": 0, "depth": 1, "step_text": "To find the smallest possible value of the positive integer $a$ such that the geometric series $4+\frac{12}{a}+\frac{36}{a^2}+\cdots$ has a sum that is a perfect square, we proceed with the following steps:
+
+### Step 1: Identify the first term and common ratio
+The given series is:
+$$ S = 4 + \frac{12}{a} + \frac{36}{a^2} + \cdots $$
+Comparing this to the standard form of an infinite geometric series $a_1 + a_1 r + a_1 r^2 + \cdots$, we can identify:
+- First term ($a_1$) = $4$
+- Common ratio ($r$) = $\frac{12/a}{4} = \frac{3}{a}$
+
+", "step_tokens": 187, "cum_tokens": 187, "mean_logprob": -0.103, "prior": 1.0, "value_score": 0.3978, "g_cost": 0.0748, "f_score": 1.5803, "visits": 1, "q_value": 0.3978, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [3, 4]}, {"node_id": 3, "parent_id": 2, "depth": 2, "step_text": "Alternatively, looking at the terms: $4 = 4(1)$, $\frac{12}{a} = 4(\frac{3}{a})$, $\frac{36}{a^2} = 4(\frac{3}{a})^2$. So, $r = \frac{3}{a}$.
+
+### Step 2: Determine the condition for the sum to be finite and positive
+For the infinite geometric series to converge, the common ratio $r$ must satisfy $|r| < 1$.
+$$ \left| \frac{3}{a} \right| < 1 $$
+Since $a$ is a positive integer ($a \in \mathbb{Z}^+$), this inequality simplifies to:
+$$ \frac{3}{a} < 1 \implies a > 3 $$
+So, possible values for $a$ are integers $4, 5, 6, \dots$
+
+", "step_tokens": 204, "cum_tokens": 391, "mean_logprob": -0.1922, "prior": 1.0, "value_score": 0.3565, "g_cost": 0.1564, "f_score": 1.7651, "visits": 1, "q_value": 0.3565, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [11, 12]}, {"node_id": 4, "parent_id": 2, "depth": 2, "step_text": "### Step 2: Determine the condition for the sum to exist
+For an infinite geometric series to converge, the absolute value of the common ratio must be less than 1 ($|r| < 1$).
+$$ \left| \frac{3}{a} \right| < 1 \implies \frac{3}{a} < 1 $$
+Since $a$ is a positive integer, this inequality holds for all $a \ge 1$. Thus, the series converges for any positive integer $a$.
+
+", "step_tokens": 112, "cum_tokens": 299, "mean_logprob": -0.1475, "prior": 1.0, "value_score": 0.3766, "g_cost": 0.1196, "f_score": 1.6781, "visits": 1, "q_value": 0.3766, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [7, 8]}, {"node_id": 5, "parent_id": 1, "depth": 2, "step_text": "### Step 2: Simplify the expression for the sum
+Simplify the fraction:
+$$S = \frac{4}{\frac{a-1}{a}} = \frac{4a}{a-1}$$
+
+### Step 3: Express the sum in terms of $a$
+We can rewrite $\frac{4a}{a-1}$ by splitting the numerator:
+$$S = \frac{4(a-1) + 4}{a-1} = 4 + \frac{4}{a-1}$$
+Alternatively, we can keep it as $\frac{4a}{a-1}$. Let's analyze the condition that $S$ is a perfect square.
+
+", "step_tokens": 150, "cum_tokens": 379, "mean_logprob": -0.1875, "prior": 1.0, "value_score": 0.3362, "g_cost": 0.1516, "f_score": 1.8111, "visits": 1, "q_value": 0.3362, "is_terminal": false, "pruned": true, "extracted_answer": "", "children_ids": []}, {"node_id": 6, "parent_id": 1, "depth": 2, "step_text": "### Step 2: Simplify the sum expression
+Combine the terms in the denominator:
+$$S = \frac{4}{\frac{a - 1}{a}} = \frac{4a}{a - 1}$$
+
+### Step 3: Analyze the condition for a perfect square
+We are given that $S$ is a perfect square. Let $S = k^2$ for some non-negative integer $k$.
+$$k^2 = \frac{4a}{a - 1}$$
+Since $a$ is a positive integer and $S > 0$, we must have $a > 1$. We can rewrite the fraction to separate an integer part and a remainder, or multiply by 4 to make the numerator a perfect square.
+Multiply both sides by 4:
+$$4k^2 = \frac{16a}{a - 1}$$
+Notice that $16a = 16(a - 1) + 16$.
+So,
+$$4k^2 = 16(a - 1) + 16$$
+Divide the entire equation by 4:
+$$k^2 = 4(a - 1) + 4$$
+$$k^2 = 4a - 4 + 4$$
+$$", "step_tokens": 280, "cum_tokens": 509, "mean_logprob": -0.1921, "prior": 1.0, "value_score": 0.3321, "g_cost": 0.2036, "f_score": 1.8733, "visits": 1, "q_value": 0.3321, "is_terminal": false, "pruned": true, "extracted_answer": "", "children_ids": []}, {"node_id": 7, "parent_id": 4, "depth": 3, "step_text": "### Step 3: Calculate the sum of the series
+The formula for the sum of an infinite geometric series is:
+$$ S = \frac{a_1}{1 - r} $$
+Substituting the values we found:
+$$ S = \frac{4}{1 - \frac{3}{a}} $$
+Simplify the denominator:
+$$ 1 - \frac{3}{a} = \frac{a - 3}{a} $$
+So,
+$$ S = \frac{4}{\frac{a - 3}{a}} = \frac{4a}{a - 3} $$
+
+### Step 4: Set up the equation for a perfect square
+We are given that the sum $S$ is a perfect square. Let $S = k^2$ for some positive integer $k$ (since the sum is positive, $k$ must be positive).
+$$ \frac{4a}{a - 3} = k^2 $$
+Rearrange the equation to solve for $a$:
+$$ 4a = k^2 (a - 3) $$
+$$ 4a = k^2 a - 3k^2 $$
+$$ 3k^2 = k^2 a - 4a $$
+$$ 3k^2 = a", "step_tokens": 280, "cum_tokens": 579, "mean_logprob": -0.0978, "prior": 1.0, "value_score": 0.396, "g_cost": 0.2316, "f_score": 1.7416, "visits": 1, "q_value": 0.396, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [9, 10]}, {"node_id": 8, "parent_id": 4, "depth": 3, "step_text": "### Step 3: Express the sum formula
+The sum of an infinite geometric series is given by the formula:
+$$ S = \frac{a_1}{1 - r} = \frac{4}{1 - \frac{3}{a}} $$
+Simplify the expression for $S$:
+$$ S = \frac{4}{\frac{a - 3}{a}} = \frac{4a}{a - 3} $$
+
+### Step 4: Set the sum equal to a perfect square
+We are given that the sum $S$ is a perfect square. Let $S = k^2$ for some non-negative integer $k$.
+$$ \frac{4a}{a - 3} = k^2 $$
+Since $a$ is a positive integer, $a \ge 1$.
+If $a < 3$, then $a-3$ is negative. Let's check specific small values:
+- If $a=1$, $S = \frac{4}{-2} = -2$ (not a square).
+- If $a=2$, $S = \frac{8}{-1} = -8$ (not a square).
+- If $a=3$, the denominator is 0, undefined.
+So we must have $a > ", "step_tokens": 280, "cum_tokens": 579, "mean_logprob": -0.1561, "prior": 1.0, "value_score": 0.3547, "g_cost": 0.2316, "f_score": 1.8448, "visits": 1, "q_value": 0.3547, "is_terminal": false, "pruned": true, "extracted_answer": "", "children_ids": []}, {"node_id": 9, "parent_id": 7, "depth": 4, "step_text": "(k^2 - 4) $$
+$$ a = \frac{3k^2}{k^2 - 4} $$
+
+### Step 5: Find the smallest positive integer $a$
+We need to find the smallest integer $k$ such that $a$ is a positive integer.
+For $a > 0$, the numerator $3k^2$ is positive, so the denominator must also be positive:
+$$ k^2 - 4 > 0 \implies k^2 > 4 \implies k > 2 $$
+Since $k$ is an integer, the smallest possible value for $k$ is $3$. Let's test $k = 3$:
+$$ a = \frac{3(3^2)}{3^2 - 4} = \frac{3(9)}{9 - 4} = \frac{27}{5} = 5.4 $$
+This is not an integer.
+
+", "step_tokens": 206, "cum_tokens": 785, "mean_logprob": -0.1318, "prior": 1.0, "value_score": 0.3905, "g_cost": 0.314, "f_score": 1.8377, "visits": 1, "q_value": 0.3905, "is_terminal": false, "pruned": true, "extracted_answer": "", "children_ids": []}, {"node_id": 10, "parent_id": 7, "depth": 4, "step_text": "(k^2 - 4) $$
+$$ a = \frac{3k^2}{k^2 - 4} $$
+
+### Step 5: Find integer solutions for $a$
+We need $a$ to be a positive integer. Since $a > 0$, we must have $k^2 - 4 > 0$, which implies $k^2 > 4$, so $k > 2$.
+Let's express $a$ in terms of $k$ by performing polynomial division or algebraic manipulation:
+$$ a = \frac{3k^2}{k^2 - 4} = \frac{3(k^2 - 4) + 12}{k^2 - 4} = 3 + \frac{12}{k^2 - 4} $$
+For $a$ to be an integer, the term $\frac{12}{k^2 - 4}$ must be an integer. Let $d = k^2 - 4$. Then $d$ must be a divisor of 12.
+Also, since $k^2 = d + 4$, we need to find an integer $k$ such that $k^2 - 4$ is a positive divisor of 12.
+
+", "step_tokens": 271, "cum_tokens": 850, "mean_logprob": -0.1594, "prior": 1.0, "value_score": 0.3687, "g_cost": 0.34, "f_score": 1.9183, "visits": 1, "q_value": 0.3687, "is_terminal": false, "pruned": true, "extracted_answer": "", "children_ids": []}, {"node_id": 11, "parent_id": 3, "depth": 3, "step_text": "### Step 3: Express the sum of the series
+The sum of an infinite geometric series is given by the formula:
+$$ S = \frac{a_1}{1 - r} $$
+Substituting $a_1 = 4$ and $r = \frac{3}{a}$:
+$$ S = \frac{4}{1 - \frac{3}{a}} = \frac{4}{\frac{a - 3}{a}} = \frac{4a}{a - 3} $$
+
+### Step 4: Formulate the equation for the sum to be a perfect square
+Let the sum $S$ be equal to $k^2$ for some positive integer $k$.
+$$ \frac{4a}{a - 3} = k^2 $$
+We can simplify this expression by performing polynomial division or algebraic manipulation:
+$$ \frac{4a}{a - 3} = \frac{4(a - 3) + 12}{a - 3} = 4 + \frac{12}{a - 3} $$
+So,
+$$ k^2 = 4 + \frac{12}{a - 3} $$
+$$ k^2 - 4 = \frac{12}{a - 3} $$
+", "step_tokens": 280, "cum_tokens": 671, "mean_logprob": -0.1122, "prior": 1.0, "value_score": 0.3967, "g_cost": 0.2684, "f_score": 1.7766, "visits": 1, "q_value": 0.3967, "is_terminal": false, "pruned": true, "extracted_answer": "", "children_ids": []}, {"node_id": 12, "parent_id": 3, "depth": 3, "step_text": "### Step 3: Formulate the sum equation
+The sum $S$ of an infinite geometric series is given by:
+$$ S = \frac{a_1}{1 - r} $$
+Substituting $a_1 = 4$ and $r = \frac{3}{a}$:
+$$ S = \frac{4}{1 - \frac{3}{a}} $$
+Simplify the denominator:
+$$ 1 - \frac{3}{a} = \frac{a - 3}{a} $$
+Thus,
+$$ S = \frac{4}{\frac{a - 3}{a}} = \frac{4a}{a - 3} $$
+
+### Step 4: Set the sum equal to a perfect square
+Let $S = k^2$ for some integer $k$.
+$$ k^2 = \frac{4a}{a - 3} $$
+We need to find the smallest integer $a > 3$ that satisfies this equation.
+
+", "step_tokens": 216, "cum_tokens": 607, "mean_logprob": -0.1295, "prior": 1.0, "value_score": 0.3879, "g_cost": 0.2428, "f_score": 1.773, "visits": 1, "q_value": 0.3879, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [13, 14]}, {"node_id": 13, "parent_id": 12, "depth": 4, "step_text": "Let's test small integer values for $a$:
+
+**Case $a = 4$:**
+$$ S = \frac{4(4)}{4 - 3} = \frac{16}{1} = 16 = 4^2 $$
+This is a perfect square.
+
+**Check validity:**
+Is $a=4$ a positive integer? Yes.
+Is the sum a perfect square? Yes ($16$).
+Is the series convergent? Yes, since $r = 3/4 < 1$.
+
+Since we are looking for the **smallest** possible value, and we found one at $a=4$, we should check if there are any smaller positive integers.
+The problem states $a$ is a positive integer.
+If $a=1$, $r=3$, series diverges.
+If $a=2$, $r=1.5$, series diverges.
+If $a=3$, the denominator $1-r = 0$, series diverges.
+Thus, the smallest valid integer greater than 3 is 4.
+
+", "step_tokens": 233, "cum_tokens": 840, "mean_logprob": -0.2253, "prior": 1.0, "value_score": 0.6892, "g_cost": 0.336, "f_score": 1.113, "visits": 1, "q_value": 0.6892, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [15, 16]}, {"node_id": 14, "parent_id": 12, "depth": 4, "step_text": "### Step 5: Test integer values of $a$
+Let's test values starting from the smallest possible integer greater than 3.
+
+**Case 1: $a = 4$**
+$$ S = \frac{4(4)}{4 - 3} = \frac{16}{1} = 16 $$
+Is 16 a perfect square? Yes, $16 = 4^2$.
+So, $a = 4$ is a solution.
+
+**Case 2: $a = 5$**
+$$ S = \frac{4(5)}{5 - 3} = \frac{20}{2} = 10 $$
+Is 10 a perfect square? No.
+
+**Case 3: $a = 6$**
+$$ S = \frac{4(6)}{6 - 3} = \frac{24}{3} = 8 $$
+Is 8 a perfect square? No.
+
+", "step_tokens": 214, "cum_tokens": 821, "mean_logprob": -0.0712, "prior": 1.0, "value_score": 0.5896, "g_cost": 0.3284, "f_score": 1.3544, "visits": 1, "q_value": 0.5896, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [17, 18]}, {"node_id": 15, "parent_id": 13, "depth": 5, "step_text": "Let's double check the calculation for $a=4$:
+Series: $4 + \frac{12}{4} + \frac{36}{16} + \dots = 4 + 3 + 2.25 + \dots$
+Sum formula: $4 / (1 - 0.75) = 4 / 0.25 = 16$. Correct.
+$16 = 4^2$. Correct.
+
+### Conclusion
+The smallest positive integer $a$ for which the sum of the series is a perfect square is 4.
+
+\boxed{4}", "step_tokens": 131, "cum_tokens": 971, "mean_logprob": -0.129, "prior": 1.0, "value_score": 0.8305, "g_cost": 0.3884, "f_score": 0.8121, "visits": 1, "q_value": 0.8305, "is_terminal": true, "pruned": false, "extracted_answer": "4", "children_ids": []}, {"node_id": 16, "parent_id": 13, "depth": 5, "step_text": "### Conclusion
+The smallest positive integer $a$ is 4.
+
+\boxed{4}", "step_tokens": 20, "cum_tokens": 860, "mean_logprob": -0.1812, "prior": 1.0, "value_score": 0.8277, "g_cost": 0.344, "f_score": 0.7748, "visits": 1, "q_value": 0.8277, "is_terminal": true, "pruned": false, "extracted_answer": "4", "children_ids": []}, {"node_id": 17, "parent_id": 14, "depth": 5, "step_text": "**Case 4: $a = 7$**
+$$ S = \frac{4(7)}{7 - 3} = \frac{28}{4} = 7 $$
+Is 7 a perfect square? No.
+
+**Case 5: $a = 8$**
+$$ S = \frac{4(8)}{8 - 3} = \frac{32}{5} = 6.4 $$
+Not an integer, so not a perfect square.
+
+**Case 6: $a = 9$**
+$$ S = \frac{4(9)}{9 - 3} = \frac{36}{6} = 6 $$
+Not a perfect square.
+
+**Case 7: $a = 10$**
+$$ S = \frac{40}{7} $$
+Not a perfect square.
+
+", "step_tokens": 191, "cum_tokens": 1012, "mean_logprob": -0.0325, "prior": 1.0, "value_score": 0.5207, "g_cost": 0.4048, "f_score": 1.603, "visits": 1, "q_value": 0.5207, "is_terminal": false, "pruned": false, "extracted_answer": "", "children_ids": [19, 20]}, {"node_id": 18, "parent_id": 14, "depth": 5, "step_text": "**Case 4: $a = 7$**
+$$ S = \frac{4(7)}{7 - 3} = \frac{28}{4} = 7 $$
+Is 7 a perfect square? No.
+
+**Case 5: $a = 8$**
+$$ S = \frac{4(8)}{8 - 3} = \frac{32}{5} = 6.4 $$
+Not an integer, hence not a perfect square.
+
+**Case 6: $a = 9$**
+$$ S = \frac{4(9)}{9 - 3} = \frac{36}{6} = 6 $$
+Not a perfect square.
+
+**Case 7: $a = 10$**
+$$ S = \frac{40}{7} \approx 5.71 $$
+Not an integer.
+
+", "step_tokens": 197, "cum_tokens": 1018, "mean_logprob": -0.0335, "prior": 1.0, "value_score": 0.5123, "g_cost": 0.4072, "f_score": 1.6265, "visits": 1, "q_value": 0.5123, "is_terminal": false, "pruned": true, "extracted_answer": "", "children_ids": []}, {"node_id": 19, "parent_id": 17, "depth": 6, "step_text": "**Case 8: $a = 11$**
+$$ S = \frac{44}{8} = 5.5 $$
+Not a perfect square.
+
+**Case 9: $a = 12$**
+$$ S = \frac{48}{9} = \frac{16}{3} $$
+Not a perfect square.
+
+**Case 10: $a = 13$**
+$$ S = \frac{52}{10} = 5.2 $$
+Not a perfect square.
+
+**Case 11: $a = 14$**
+$$ S = \frac{56}{11} $$
+Not a perfect square.
+
+**Case 12: $a = 15$**
+$$ S = \frac{60}{12} = 5 $$
+Not a perfect square.
+
+", "step_tokens": 193, "cum_tokens": 1205, "mean_logprob": -0.0144, "prior": 1.0, "value_score": 0.5001, "g_cost": 0.482, "f_score": 1.7318, "visits": 1, "q_value": 0.5001, "is_terminal": false, "pruned": true, "extracted_answer": "", "children_ids": []}, {"node_id": 20, "parent_id": 17, "depth": 6, "step_text": "**Case 8: $a = 11$**
+$$ S = \frac{44}{8} = \frac{11}{2} = 5.5 $$
+Not a perfect square.
+
+**Case 9: $a = 12$**
+$$ S = \frac{48}{9} = \frac{16}{3} $$
+Not a perfect square.
+
+**Case 10: $a = 13$**
+$$ S = \frac{52}{10} = 5.2 $$
+Not a perfect square.
+
+**Case 11: $a = 14$**
+$$ S = \frac{56}{11} $$
+Not a perfect square.
+
+**Case 12: $a = 15$**
+$$ S = \frac{60}{12} = 5 $$
+Not a perfect square.
+
+", "step_tokens": 202, "cum_tokens": 1214, "mean_logprob": -0.0212, "prior": 1.0, "value_score": 0.4942, "g_cost": 0.4856, "f_score": 1.7501, "visits": 1, "q_value": 0.4942, "is_terminal": false, "pruned": true, "extracted_answer": "", "children_ids": []}]}];
+
+    let records = BUILTIN_DEMO;
+    let currentIdx = 0;
+    let selectedNodeId = null;
+    let visibleCount = Infinity;
+    let playTimer = null;
+    let activeTab = "node";
+
+    const problemSelect = document.getElementById("problemSelect");
+    const problemText = document.getElementById("problemText");
+    const metricsStrip = document.getElementById("metricsStrip");
+    const treeSvg = document.getElementById("treeSvg");
+    const inspectorBody = document.getElementById("inspectorBody");
+    const replayLabel = document.getElementById("replayLabel");
+
+    function scoreColor(v) {
+      if (v >= 0.75) return "#10b981";
+      if (v >= 0.45) return "#f59e0b";
+      return "#ef4444";
+    }
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function highlightDoubts(s) {
+      const safe = escapeHtml(s);
+      return safe.replace(/\b(Wait|hold on|double check|re-read|re-verify|Alternative|Alternatively|catch)\b/gi,
+        '<span class="doubt-hi">$1</span>');
+    }
+
+    function renderMathIn(el) {
+      if (window.renderMathInElement) {
+        try {
+          window.renderMathInElement(el, {
+            delimiters: [
+              { left: "$$", right: "$$", display: true },
+              { left: "$", right: "$", display: false },
+              { left: "\\(", right: "\\)", display: false },
+              { left: "\\[", right: "\\]", display: true }
+            ],
+            throwOnError: false
+          });
+        } catch (_) {}
+      }
+    }
+
+    function populateSelector() {
+      problemSelect.innerHTML = "";
+      records.forEach((r, i) => {
+        const opt = document.createElement("option");
+        const mark = r.is_correct ? "✓" : "✗";
+        opt.value = i;
+        opt.textContent = `${mark} [L${r.level ?? "?"}] ${r.id} (${r.algorithm || "search"}, ${(r.nodes || []).length} nodes)`;
+        problemSelect.appendChild(opt);
+      });
+      loadRecord(0);
+    }
+
+    function getSelectedPathSet(rec) {
+      const map = new Map((rec.nodes || []).map(n => [n.node_id, n]));
+      const path = new Set();
+      let cur = map.get(rec.selected_node_id);
+      while (cur) {
+        path.add(cur.node_id);
+        cur = cur.parent_id !== null && cur.parent_id !== undefined ? map.get(cur.parent_id) : null;
+      }
+      return path;
+    }
+
+    function loadRecord(idx) {
+      stopPlay();
+      currentIdx = idx;
+      const rec = records[idx];
+      visibleCount = (rec.nodes || []).length;
+      selectedNodeId = rec.selected_node_id ?? 0;
+
+      problemText.innerHTML = `<strong>[L${rec.level ?? "?"} · ${escapeHtml(rec.subject || "")}]</strong> ${escapeHtml(rec.problem || rec.id)}`;
+      renderMathIn(problemText);
+
+      metricsStrip.innerHTML = `
+        <div class="metric-pill"><div class="lbl">Result</div><div class="val ${rec.is_correct ? 'ok' : 'bad'}">${rec.is_correct ? 'CORRECT' : 'WRONG'}</div></div>
+        <div class="metric-pill"><div class="lbl">Pred / Gold</div><div class="val">${escapeHtml(rec.extracted_answer || '∅')} / ${escapeHtml(rec.gold_answer || '?')}</div></div>
+        <div class="metric-pill"><div class="lbl">Tokens</div><div class="val">${rec.total_completion_tokens ?? 0}</div></div>
+        <div class="metric-pill"><div class="lbl">Nodes</div><div class="val">${(rec.nodes || []).length}</div></div>
+        <div class="metric-pill"><div class="lbl">Wall</div><div class="val">${rec.wall_time_s ?? '-'}s</div></div>
+      `;
+      renderTree();
+      renderInspector();
+    }
+
+    function renderTree() {
+      const rec = records[currentIdx];
+      const allNodes = rec.nodes || [];
+      const shown = allNodes.slice(0, Math.min(visibleCount, allNodes.length));
+      replayLabel.textContent = `Showing ${shown.length} / ${allNodes.length} nodes (${rec.algorithm || "search"})`;
+
+      const byDepth = new Map();
+      shown.forEach(n => {
+        const d = n.depth ?? 0;
+        if (!byDepth.has(d)) byDepth.set(d, []);
+        byDepth.get(d).push(n);
+      });
+
+      const nodeW = 166, nodeH = 66, gapX = 28, gapY = 48, padX = 36, padY = 28;
+      const maxRow = Math.max(1, ...Array.from(byDepth.values()).map(arr => arr.length));
+      const maxDepth = Math.max(0, ...Array.from(byDepth.keys()));
+      const svgW = Math.max(760, padX * 2 + maxRow * (nodeW + gapX));
+      const svgH = Math.max(460, padY * 2 + (maxDepth + 1) * (nodeH + gapY));
+
+      const pos = new Map();
+      for (let d = 0; d <= maxDepth; d++) {
+        const row = byDepth.get(d) || [];
+        const rowW = row.length * nodeW + Math.max(0, row.length - 1) * gapX;
+        const startX = (svgW - rowW) / 2;
+        const y = padY + d * (nodeH + gapY);
+        row.forEach((n, i) => {
+          pos.set(n.node_id, { x: startX + i * (nodeW + gapX), y });
+        });
+      }
+
+      const selPath = getSelectedPathSet(rec);
+      let html = `<defs>
+        <filter id="glow"><feDropShadow dx="0" dy="0" stdDeviation="3.5" flood-color="#38bdf8" flood-opacity="0.7"/></filter>
+      </defs>`;
+
+      // Edges
+      shown.forEach(n => {
+        if (n.parent_id === null || n.parent_id === undefined) return;
+        const p = pos.get(n.parent_id);
+        const c = pos.get(n.node_id);
+        if (!p || !c) return;
+        const x1 = p.x + nodeW / 2, y1 = p.y + nodeH;
+        const x2 = c.x + nodeW / 2, y2 = c.y;
+        const midY = (y1 + y2) / 2;
+        const onPath = selPath.has(n.node_id) && selPath.has(n.parent_id);
+        const stroke = onPath ? "#38bdf8" : (n.pruned ? "#475569" : "#334155");
+        const sw = onPath ? 3 : 1.7;
+        const dash = n.pruned ? 'stroke-dasharray="5,4"' : "";
+        html += `<path d="M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}" fill="none" stroke="${stroke}" stroke-width="${sw}" ${dash} />`;
+      });
+
+      // Nodes
+      shown.forEach(n => {
+        const { x, y } = pos.get(n.node_id);
+        const isSel = n.node_id === selectedNodeId;
+        const onPath = selPath.has(n.node_id);
+        const col = n.node_id === 0 ? "#64748b" : scoreColor(n.value_score ?? 0.5);
+        const fill = n.pruned ? "#161d31" : "#15203b";
+        const stroke = isSel ? "#ffffff" : (onPath ? "#38bdf8" : col);
+        const dash = n.pruned ? 'stroke-dasharray="5,3"' : "";
+        const filter = (isSel || onPath) ? 'filter="url(#glow)"' : "";
+        const title = n.node_id === 0 ? "ROOT (Problem)" : `#${n.node_id} · D${n.depth} · ${n.step_tokens || 0}t`;
+        const scoreStr = n.node_id === 0 ? "start" : `v=${(n.value_score ?? 0).toFixed(2)}${n.f_score ? ` f=${n.f_score.toFixed(2)}` : ` N=${n.visits || 1}`}`;
+        const tag = n.pruned ? "PRUNED" : (n.is_terminal ? (n.extracted_answer ? `ans: ${n.extracted_answer.slice(0, 12)}` : "TERMINAL") : "EXPANDED");
+
+        html += `
+          <g class="node-rect" data-nid="${n.node_id}" transform="translate(${x},${y})" ${filter}>
+            <rect width="${nodeW}" height="${nodeH}" rx="9" fill="${fill}" stroke="${stroke}" stroke-width="${isSel ? 2.8 : 2}" ${dash} opacity="${n.pruned ? 0.65 : 1}" />
+            <rect width="6" height="${nodeH}" rx="3" fill="${col}" />
+            <text x="14" y="19" fill="#e2e8f0" font-size="11.5" font-weight="700">${escapeHtml(title)}</text>
+            <text x="14" y="37" fill="${col}" font-size="11.5" font-weight="600">${escapeHtml(scoreStr)}</text>
+            <text x="14" y="54" fill="${n.is_terminal ? '#38bdf8' : '#94a3b8'}" font-size="10.5">${escapeHtml(tag)}</text>
+          </g>`;
+      });
+
+      treeSvg.setAttribute("width", svgW);
+      treeSvg.setAttribute("height", svgH);
+      treeSvg.innerHTML = html;
+
+      treeSvg.querySelectorAll(".node-rect").forEach(g => {
+        g.addEventListener("click", () => {
+          selectedNodeId = Number(g.getAttribute("data-nid"));
+          renderTree();
+          renderInspector();
+        });
+      });
+    }
+
+    function renderInspector() {
+      const rec = records[currentIdx];
+      if (activeTab === "compare") {
+        const nativeTrace = rec.native_thinking_trace || "(Load a paired comparison trace JSON containing `native_thinking_trace` to inspect side-by-side failure vs. search rescue!)";
+        const compLabel = rec.comparison_label || "Baseline Failure Trace";
+        const compBadge = rec.comparison_badge || "FAILED";
+        const s1Banner = (rec.s1_prm_score !== undefined) ? `
+          <div class="card">
+            <h4>Dual-System Routing &amp; 9B Telemetry <span class="${rec.beat_9b ? 'ok' : 'bad'}">${rec.beat_9b ? 'BEATS 9B (4.5×)' : '9B SOLVED'}</span></h4>
+            <div class="kv-grid">
+              <div class="kv"><span>0.8B LoRA PRM Gate</span><strong style="color:#ef4444">${Number(rec.s1_prm_score).toFixed(4)} (&lt; 0.80)</strong></div>
+              <div class="kv"><span>2B Self-LogProb</span><strong style="color:#f59e0b">${Number(rec.s1_logprob_score ?? 0).toFixed(4)}</strong></div>
+              <div class="kv"><span>System-1 Truncated</span><strong>${rec.s1_truncated ? "Yes (1024 tok)" : "No"}</strong></div>
+              <div class="kv"><span>Qwen3.5-9B Ref (1K)</span><strong style="color:${rec.beat_9b ? '#ef4444' : '#10b981'}">${rec.beat_9b ? "FAILED" : "CORRECT"}</strong></div>
+            </div>
+          </div>` : "";
+        inspectorBody.innerHTML = `
+          ${s1Banner}
+          <div class="card collapse-box">
+            <h4>${escapeHtml(compLabel)} <span class="bad">${escapeHtml(compBadge)}</span></h4>
+            <div class="step-box">${highlightDoubts(nativeTrace)}</div>
+          </div>
+          <div class="card">
+            <h4>Explicit Classical Search (${escapeHtml(rec.algorithm || "Search")}) <span class="${rec.is_correct ? 'ok' : 'bad'}">${rec.is_correct ? 'SOLVED' : 'WRONG'}</span></h4>
+            <div class="step-box">${escapeHtml((rec.nodes || []).find(n => n.node_id === rec.selected_node_id)?.full_text || "")}</div>
+          </div>`;
+        renderMathIn(inspectorBody);
+        return;
+      }
+
+      const node = (rec.nodes || []).find(n => n.node_id === selectedNodeId) || (rec.nodes || [])[0];
+      if (!node) { inspectorBody.innerHTML = "<p>No nodes in record.</p>"; return; }
+      inspectorBody.innerHTML = `
+        <div class="card">
+          <h4>Node #${node.node_id} Telemetry <span>${node.pruned ? "PRUNED" : (node.is_terminal ? "TERMINAL" : "INTERNAL")}</span></h4>
+          <div class="kv-grid">
+            <div class="kv"><span>Value / PRM</span><strong style="color:${scoreColor(node.value_score ?? 0.5)}">${(node.value_score ?? 0).toFixed(4)}</strong></div>
+            <div class="kv"><span>Depth / Visits</span><strong>D${node.depth} / N=${node.visits ?? 1}</strong></div>
+            <div class="kv"><span>Tokens (Step/Cum)</span><strong>${node.step_tokens ?? 0} / ${node.cum_tokens ?? 0}</strong></div>
+            <div class="kv"><span>Mean LogProb</span><strong>${(node.mean_logprob ?? 0).toFixed(3)}</strong></div>
+            <div class="kv"><span>A* f(s) / g(s)</span><strong>${(node.f_score ?? 0).toFixed(3)} / ${(node.g_cost ?? 0).toFixed(3)}</strong></div>
+            <div class="kv"><span>Extracted Box</span><strong>${escapeHtml(node.extracted_answer || "—")}</strong></div>
+          </div>
+        </div>
+        <div class="card">
+          <h4>Macro-Step Reasoning Content</h4>
+          <div class="step-box">${escapeHtml(node.step_text || "")}</div>
+        </div>
+        <div class="card">
+          <h4>Cumulative Trajectory (Root &rarr; Node #${node.node_id})</h4>
+          <div class="step-box">${escapeHtml(node.full_text || "(Root)")}</div>
+        </div>`;
+      renderMathIn(inspectorBody);
+    }
+
+    function stopPlay() {
+      if (playTimer) { clearInterval(playTimer); playTimer = null; }
+      document.getElementById("btnPlay").textContent = "Play Replay";
+    }
+
+    document.getElementById("btnPlay").addEventListener("click", () => {
+      const rec = records[currentIdx];
+      const total = (rec.nodes || []).length;
+      if (playTimer) { stopPlay(); return; }
+      if (visibleCount >= total) visibleCount = 1;
+      document.getElementById("btnPlay").textContent = "Pause";
+      renderTree();
+      playTimer = setInterval(() => {
+        visibleCount++;
+        if (visibleCount >= total) {
+          visibleCount = total;
+          stopPlay();
+        }
+        selectedNodeId = rec.nodes[Math.min(visibleCount - 1, total - 1)].node_id;
+        renderTree();
+        renderInspector();
+      }, 650);
+    });
+
+    document.getElementById("btnStepFwd").addEventListener("click", () => {
+      stopPlay();
+      const total = (records[currentIdx].nodes || []).length;
+      visibleCount = Math.min(total, (visibleCount >= total ? 1 : visibleCount + 1));
+      selectedNodeId = records[currentIdx].nodes[visibleCount - 1].node_id;
+      renderTree();
+      renderInspector();
+    });
+
+    document.getElementById("btnStepBack").addEventListener("click", () => {
+      stopPlay();
+      visibleCount = Math.max(1, visibleCount - 1);
+      selectedNodeId = records[currentIdx].nodes[visibleCount - 1].node_id;
+      renderTree();
+      renderInspector();
+    });
+
+    document.getElementById("btnShowAll").addEventListener("click", () => {
+      stopPlay();
+      visibleCount = (records[currentIdx].nodes || []).length;
+      selectedNodeId = records[currentIdx].selected_node_id ?? 0;
+      renderTree();
+      renderInspector();
+    });
+
+    problemSelect.addEventListener("change", e => loadRecord(Number(e.target.value)));
+
+    document.querySelectorAll(".tab").forEach(t => {
+      t.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+        t.classList.add("active");
+        activeTab = t.dataset.tab;
+        renderInspector();
+      });
+    });
+
+    document.getElementById("fileInput").addEventListener("change", async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const txt = await f.text();
+      let parsed = [];
+      if (f.name.endsWith(".jsonl")) {
+        parsed = txt.split(/\r?\n/).filter(l => l.trim()).map(l => JSON.parse(l));
+      } else {
+        const j = JSON.parse(txt);
+        parsed = Array.isArray(j) ? j : [j];
+      }
+      if (parsed.length) {
+        records = parsed;
+        populateSelector();
+      }
+    });
+
+    populateSelector();
+  </script>
+</body>
+</html>

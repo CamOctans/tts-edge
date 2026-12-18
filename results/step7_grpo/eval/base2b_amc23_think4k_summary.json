@@ -1,0 +1,52 @@
+{
+  "hardware": {
+    "timestamp_utc": "2026-12-17T17:27:27.185327+00:00",
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "python_version": "3.13.18",
+    "torch_version": "2.14.1+cu130",
+    "cuda_available": true,
+    "gpu_name": "NVIDIA A100-SXM4-40GB",
+    "gpu_vram_total_mib": 40441.4,
+    "cuda_runtime": "13.0"
+  },
+  "run_name": "base2b_amc23_think4k",
+  "model": "Qwen/Qwen3.5-2B",
+  "policy_adapter": null,
+  "dataset": "data/amc23.jsonl",
+  "enable_thinking": true,
+  "max_new_tokens": 4096,
+  "do_sample": true,
+  "temperature": 0.6,
+  "wall_time_total_s": 193.4,
+  "peak_vram_mib": 6999.4,
+  "summary": {
+    "overall": {
+      "n": 40,
+      "accuracy": 0.05,
+      "boxed_rate": 0.05,
+      "truncated_rate": 0.95,
+      "unclosed_think_rate": 0.95,
+      "loop_rate": 0.95,
+      "avg_self_doubt": 18.48,
+      "avg_completion_tokens": 4023.4,
+      "avg_think_tokens": 4003.8,
+      "avg_answer_tokens": 20.6,
+      "avg_latency_s": 4.82
+    },
+    "by_level": {
+      "L6": {
+        "n": 40,
+        "accuracy": 0.05,
+        "boxed_rate": 0.05,
+        "truncated_rate": 0.95,
+        "unclosed_think_rate": 0.95,
+        "loop_rate": 0.95,
+        "avg_self_doubt": 18.48,
+        "avg_completion_tokens": 4023.4,
+        "avg_think_tokens": 4003.8,
+        "avg_answer_tokens": 20.6,
+        "avg_latency_s": 4.82
+      }
+    }
+  }
+}

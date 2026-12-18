@@ -1,0 +1,110 @@
+{
+  "hardware": {
+    "timestamp_utc": "2026-12-18T03:31:09.297959+00:00",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python_version": "3.12.11",
+    "torch_version": "2.11.0+cu128",
+    "cuda_available": true,
+    "gpu_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "gpu_vram_total_mib": 8187.5,
+    "cuda_runtime": "12.8"
+  },
+  "policy_source": "Qwen/Qwen3.5-2B",
+  "prm_base": "Qwen/Qwen3.5-0.8B",
+  "prm_adapter": "checkpoints/prm_qwen35_0.8b/best_adapter",
+  "grpo_adapter": "checkpoints/grpo_qwen35_2b_budget/final_adapter",
+  "stages": {
+    "policy_2b_bf16": {
+      "load_time_s": 4.95,
+      "resident_vram": {
+        "alloc_mib": 3589.3,
+        "reserved_mib": 3594.0,
+        "peak_alloc_mib": 3590.0
+      },
+      "after_s1_gen_vram": {
+        "alloc_mib": 3597.4,
+        "reserved_mib": 5722.0,
+        "peak_alloc_mib": 4907.2
+      },
+      "bs1_tokens": [
+        433,
+        365,
+        512
+      ],
+      "bs1_latencies_s": [
+        14.07,
+        11.63,
+        16.24
+      ],
+      "bs1_tps": [
+        30.77,
+        31.39,
+        31.53
+      ],
+      "avg_bs1_tps": 31.23
+    },
+    "dual_model_co_residency": {
+      "prm_load_time_s": 1.81,
+      "combined_resident_vram": {
+        "alloc_mib": 5036.4,
+        "reserved_mib": 5772.0,
+        "peak_alloc_mib": 5107.7
+      },
+      "after_prm_scoring_vram": {
+        "alloc_mib": 5036.4,
+        "reserved_mib": 5772.0,
+        "peak_alloc_mib": 5107.7
+      },
+      "prm_latency_bs1_ms_runs": [
+        42.56,
+        39.68,
+        39.16,
+        43.35,
+        39.33
+      ],
+      "prm_latency_bs1_avg_ms": 40.82,
+      "prm_latency_long_bs1_ms_runs": [
+        51.86,
+        54.89,
+        59.52,
+        58.51,
+        58.21
+      ],
+      "prm_latency_long_bs1_avg_ms": 56.6,
+      "prm_latency_long_approx_tokens": 524,
+      "prm_latency_bs4_ms": 56.15,
+      "prm_sample_score": 0.8808
+    },
+    "live_dual_model_astar_l4": {
+      "problem_id": "test/algebra/246.json",
+      "level": 4,
+      "gold_answer": "8",
+      "extracted_answer": "8",
+      "is_correct": true,
+      "total_completion_tokens": 2195,
+      "num_nodes": 15,
+      "wall_time_s": 42.87,
+      "effective_tps": 51.2,
+      "vram": {
+        "alloc_mib": 5036.4,
+        "reserved_mib": 6628.0,
+        "peak_alloc_mib": 5902.7
+      }
+    },
+    "grpo_merged_bf16": {
+      "resident_vram": {
+        "alloc_mib": 3597.4,
+        "reserved_mib": 3776.0,
+        "peak_alloc_mib": 3707.7
+      },
+      "peak_vram": {
+        "alloc_mib": 3597.4,
+        "reserved_mib": 5020.0,
+        "peak_alloc_mib": 4841.5
+      },
+      "sample_tokens": 512,
+      "sample_wall_s": 16.46,
+      "sample_tps": 31.11
+    }
+  }
+}

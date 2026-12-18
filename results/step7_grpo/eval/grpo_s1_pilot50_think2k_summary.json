@@ -1,0 +1,72 @@
+{
+  "run_name": "grpo_s1_pilot50_think2k",
+  "model_id": "Qwen/Qwen3.5-2B",
+  "policy_adapter": "checkpoints/grpo_qwen35_2b_budget/final_adapter",
+  "dataset": "data/math500_pilot50.jsonl",
+  "enable_thinking": true,
+  "max_new_tokens": 2048,
+  "temperature": 0.6,
+  "top_p": 0.95,
+  "top_k": 20,
+  "seed": 42,
+  "provenance": "Archived verbatim from Colab A100 eval_single_pass.py execution log (ephemeral checkpoints/eval_grpo_s1/grpo_budget_s96_think2k_summary.json)",
+  "summary": {
+    "overall": {
+      "n": 50,
+      "accuracy": 0.42,
+      "unclosed_think_rate": 0.56,
+      "loop_rate": 0.16,
+      "avg_self_doubt": 2.72,
+      "avg_completion_tokens": 1826.7,
+      "avg_thinking_tokens": 1694.9,
+      "closed_n": 22,
+      "closed_correct": 19,
+      "closed_conditional_acc": 0.8636,
+      "unclosed_n": 28,
+      "unclosed_correct": 2,
+      "wall_time_s": 101.6
+    },
+    "by_level": {
+      "L1": {
+        "n": 10,
+        "accuracy": 0.5,
+        "unclosed_think_rate": 0.5,
+        "loop_rate": 0.3,
+        "avg_self_doubt": 3.1,
+        "avg_completion_tokens": 1682.4
+      },
+      "L2": {
+        "n": 10,
+        "accuracy": 0.8,
+        "unclosed_think_rate": 0.3,
+        "loop_rate": 0.2,
+        "avg_self_doubt": 3.5,
+        "avg_completion_tokens": 1841.5
+      },
+      "L3": {
+        "n": 10,
+        "accuracy": 0.5,
+        "unclosed_think_rate": 0.3,
+        "loop_rate": 0.1,
+        "avg_self_doubt": 1.9,
+        "avg_completion_tokens": 1682.5
+      },
+      "L4": {
+        "n": 10,
+        "accuracy": 0.3,
+        "unclosed_think_rate": 0.7,
+        "loop_rate": 0.0,
+        "avg_self_doubt": 1.6,
+        "avg_completion_tokens": 1879.2
+      },
+      "L5": {
+        "n": 10,
+        "accuracy": 0.0,
+        "unclosed_think_rate": 1.0,
+        "loop_rate": 0.2,
+        "avg_self_doubt": 3.5,
+        "avg_completion_tokens": 2048.0
+      }
+    }
+  }
+}
